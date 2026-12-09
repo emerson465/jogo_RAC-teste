@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OETR: Missão Moderniza — RPG 2D Embasa</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='48'>💧</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- ==================== BARRA HUD SUPERIOR ==================== -->
+    <header id="hud-bar" class="hidden">
+      <div class="hud-left" id="story-hud-left">
+        <div class="hud-location-row">
+          <span class="hud-pill hud-loc" id="hud-local">Local: Rio Vermelho</span>
+          <span class="hud-pill hud-status" id="hud-status">Status: Reunião RAC</span>
+          <span class="arc-pill arc-training hidden" id="story-training-badge">TREINO</span>
+        </div>
+        <div class="hud-objective-row">
+          <span class="hud-level" id="hud-level">Lv. 1 — Sobrevivendo ao Moderniza</span>
+          <div class="hud-xp-track" title="Evolução da OETR"><div id="hud-xp-fill"></div></div>
+          <span class="hud-obj" id="hud-objective">Objetivo: Conduzir a RAC</span>
+        </div>
+      </div>
+
+      <!-- HUD DEDICADO DO MODO ARCADE (RESPONSIVO DESKTOP + MOBILE) -->
+      <div id="arcade-hud" class="arcade-hud hidden">
+        <div class="arc-hud-main">
+          <span class="arc-timer" id="arc-timer">02:00</span>
+          <span class="arc-pill arc-score" id="arc-score">0 pts</span>
+          <span class="arc-pill arc-combo" id="arc-combo">x1.0</span>
+          <span class="arc-pill arc-lives" id="arc-lives">❤️❤️❤️</span>
+          <span class="arc-pill arc-training hidden" id="arc-training-badge">TREINO</span>
+        </div>
+        <div class="arc-hud-sub">
+          <span class="arc-stage" id="arc-stage">ETAPA 1/5 — BOLANDEIRA</span>
+          <span class="arc-goal" id="arc-goal">Meta: 5 acertos na faixa verde</span>
+          <div class="arc-antistall-wrap" id="arc-antistall-wrap" title="Trava anti-atolamento (25s)">
+            <div id="arc-antistall-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-seals" id="story-hud-seals" title="Progresso da Nota Técnica (4 Indicadores)">
+          <div class="seal" id="seal-bolandeira" title="Bolandeira — Redes Lavadas"><span>💧</span><small>Lavagem</small></div>
+          <div class="seal" id="seal-piraja" title="Pirajá — IVRE"><span>🔧</span><small>IVRE</small></div>
+          <div class="seal" id="seal-federacao" title="Federação — ISE"><span>🏘️</span><small>ISE</small></div>
+          <div class="seal" id="seal-cabula" title="Cabula — IRE"><span>⏱️</span><small>IRE</small></div>
+        </div>
+        <div class="hud-tools">
+          <button type="button" class="hud-icon-btn" id="btn-inventory" title="Mochila / Inventário" aria-label="Mochila e Inventário">🎒</button>
+          <button type="button" class="hud-icon-btn hidden" id="btn-overworld" title="Voltar ao Mapa de Salvador" aria-label="Voltar ao Mapa de Salvador">🗺️</button>
+          <button type="button" class="hud-icon-btn" id="btn-touch-toggle" title="Mostrar/Ocultar Controles Táteis" aria-label="Mostrar ou ocultar controles táteis">🎮</button>
+          <button type="button" class="hud-icon-btn" id="btn-mute" title="Ligar/Silenciar Som" aria-label="Ligar ou silenciar som">🔊</button>
+          <button type="button" class="hud-icon-btn hidden" id="btn-fullscreen" title="Tela Cheia" aria-label="Alternar tela cheia">⛶</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== PALCO 16:9 PRINCIPAL ==================== -->
+    <main id="stage-wrap">
+      <div id="stage">
+        <canvas id="game-canvas" width="800" height="450"></canvas>
+
+        <!-- Bark / Balão rápido durante ação (não pausa o jogo) -->
+        <div id="bark-banner" class="hidden">
+          <img id="bark-portrait" alt="" />
+          <span id="bark-text"></span>
+        </div>
+
+        <!-- Prompt flutuante de Overworld (entrar na região) -->
+        <div id="overworld-bar" class="hidden">
+          <div class="ow-info">
+            <strong id="ow-name">Bolandeira</strong>
+            <span id="ow-desc">Contrato novo com a Barcino. Hora de lavar a rede!</span>
+          </div>
+          <button type="button" id="btn-enter-region" class="rpg-btn primary">ENTRAR ▶</button>
+        </div>
+
+        <!-- Caixa de Diálogo estilo RPG 16-bit -->
+        <div id="dialogue-box" class="hidden" role="button" tabindex="0" aria-label="Avançar diálogo">
+          <div class="dlg-portrait-wrap">
+            <img id="dlg-portrait" alt="Personagem" />
+          </div>
+          <div class="dlg-body">
+            <div class="dlg-speaker" id="dlg-speaker">Marília — Gerente OETR</div>
+            <div class="dlg-text" id="dlg-text"></div>
+            <div class="dlg-hint">Toque ou pressione ESPAÇO ▼</div>
+          </div>
+        </div>
+
+        <!-- TELA INICIAL -->
+        <section id="title-overlay" class="screen-overlay">
+          <div class="title-card">
+            <div class="title-badge">EMBASA • OETR — GERÊNCIA DE REDES E RAMAIS</div>
+            <h1 id="title-main">OETR: MISSÃO MODERNIZA</h1>
+            <p id="title-sub">Um ano de redes, ramais, metas imbatíveis... e alguns ajustes.</p>
+            <div class="title-chars" id="title-portraits"></div>
+            <div class="title-actions">
+              <button type="button" id="btn-start-arcade" class="rpg-btn gold pulse-btn arcade-cta">
+                <span id="arcade-cta-label">⚡ MODO ARCADE (2 MIN)</span>
+                <span id="arcade-chances-badge" class="chances-badge">3/3 chances</span>
+              </button>
+              <div class="title-secondary-row">
+                <button type="button" id="btn-start-game" class="rpg-btn primary">
+                  ▶ MODO HISTÓRIA <small>(ou ESPAÇO)</small>
+                </button>
+                <button type="button" id="btn-open-ranking" class="rpg-btn success">
+                  🏆 RANKING
+                </button>
+              </div>
+            </div>
+            <div id="title-receipt-bar" class="title-receipt-bar hidden">
+              <div class="title-receipt-info">
+                <span>🎫 Meu Comprovante:</span>
+                <strong id="title-receipt-code">RAC-XXXX</strong>
+                <small id="title-receipt-nick"></small>
+              </div>
+              <button type="button" id="btn-title-copy-receipt" class="rpg-btn success receipt-copy-btn">📋 Copiar código</button>
+            </div>
+            <div id="title-training-notice" class="training-notice hidden">
+              🎓 MODO TREINO ATIVO — Partidas não gravam no ranking nem consomem chances oficiais.
+            </div>
+            <div id="title-remote-error" class="arc-save-error-box hidden">
+              <span id="title-remote-error-msg">⚠️ Sem conexão com o placar online.</span>
+              <div class="title-secondary-row">
+                <button type="button" id="btn-title-retry-remote" class="rpg-btn danger">🔄 Tentar novamente</button>
+                <button type="button" id="btn-title-play-training" class="rpg-btn primary">🎓 Jogar Modo Treino</button>
+              </div>
+            </div>
+            <div class="title-controls-note">
+              💻 PC: WASD / Setas + Espaço / Mouse &nbsp;|&nbsp; 📱 Celular: Joystick Virtual + Toque
+            </div>
+          </div>
+        </section>
+
+        <!-- CARTÃO RELÂMPAGO ENTRE ETAPAS DO MODO ARCADE (~0,8s) -->
+        <section id="arcade-flash-overlay" class="screen-overlay hidden">
+          <div class="arcade-flash-card">
+            <div class="arc-flash-status" id="arc-flash-status">✅ ETAPA CONCLUÍDA!</div>
+            <div class="arc-flash-bonus" id="arc-flash-bonus"></div>
+            <div class="arc-flash-next-label">PRÓXIMA ETAPA</div>
+            <h2 id="arc-flash-next-title">ETAPA 2/5 — PIRAJÁ</h2>
+            <p id="arc-flash-next-goal">1 circuito curto até o tronco</p>
+          </div>
+        </section>
+
+        <!-- TELA PÓS-PARTIDA / RANKING DO MODO ARCADE -->
+        <section id="arcade-result-overlay" class="screen-overlay hidden">
+          <div class="arcade-result-card">
+            <div class="arc-res-header" id="arc-res-header">🏆 FIM DA CORRIDA ARCADE!</div>
+            <div id="arc-res-training-banner" class="training-notice hidden">
+              🎓 MODO TREINO — Pontuação não gravada no ranking (chances oficiais preservadas).
+            </div>
+            <div class="arc-res-stats" id="arc-res-stats"></div>
+
+            <form id="arc-nickname-form" class="arc-nickname-form hidden">
+              <label for="arc-nickname-input">Seu apelido para o ranking oficial:</label>
+              <div class="arc-nickname-row">
+                <input type="text" id="arc-nickname-input" maxlength="20" placeholder="Ex.: MariliaOETR" autocomplete="off" />
+                <button type="submit" id="btn-arc-submit-score" class="rpg-btn gold">🏆 REGISTRAR</button>
+              </div>
+            </form>
+
+            <div id="arc-save-error-box" class="arc-save-error-box hidden">
+              <span id="arc-save-error-msg">⚠️ Falha ao registrar pontuação. Tente novamente.</span>
+              <button type="button" id="btn-arc-retry-save" class="rpg-btn danger">🔄 Tentar novamente</button>
+            </div>
+
+            <div id="arc-receipt-box" class="arc-receipt-box hidden">
+              <span>🎫 Meu Comprovante para resgate:</span>
+              <div class="arc-receipt-main">
+                <strong id="arc-receipt-code">RAC-XXXX</strong>
+                <button type="button" id="btn-copy-receipt" class="rpg-btn success receipt-copy-btn">📋 Copiar código</button>
+              </div>
+              <div class="arc-receipt-nick" id="arc-receipt-nick"></div>
+              <small id="arc-receipt-rank"></small>
+            </div>
+
+            <div class="arc-leaderboard-wrap">
+              <div class="arc-lb-title">🏆 PLACAR TOP 3 &amp; RANKING OFICIAL</div>
+              <div id="arc-leaderboard-list" class="arc-leaderboard-list"></div>
+            </div>
+
+            <div class="arc-res-actions">
+              <button type="button" id="btn-arc-replay" class="rpg-btn gold">🔄 JOGAR DE NOVO</button>
+              <button type="button" id="btn-arc-menu" class="rpg-btn primary">🏠 MENU INICIAL</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- POP-UP PROJETO MODERNIZA -->
+        <section id="moderniza-overlay" class="screen-overlay hidden">
+          <div class="moderniza-card">
+            <div class="mod-header">⚠️ ATUALIZAÇÃO DE SISTEMA: PROJETO MODERNIZA</div>
+            <p class="mod-sub">Reestruturando setores, pessoas, empresas e contratos... <strong>Novas metas aplicadas!</strong></p>
+            <div class="mod-grid">
+              <div class="mod-box dl">
+                <div class="mod-tag">EM DL (Sem contrato)</div>
+                <strong>Bolandeira &amp; Pirajá</strong>
+                <span>Operação sem contrato vigente!</span>
+              </div>
+              <div class="mod-box reorg">
+                <div class="mod-tag">REESTRUTURANDO OPERAÇÃO</div>
+                <strong>Federação &amp; Cabula</strong>
+                <span>Redistribuição de equipes e contratos!</span>
+              </div>
+            </div>
+            <div class="mod-metas">
+              <span class="meta-chip">💧 Redes Lavadas</span>
+              <span class="meta-chip">🔧 IVRE</span>
+              <span class="meta-chip">🏘️ ISE</span>
+              <span class="meta-chip">⏱️ IRE</span>
+              <span class="meta-level-stamp">NÍVEL: IMBATÍVEL</span>
+            </div>
+            <button type="button" id="btn-moderniza-ok" class="rpg-btn danger">CONTINUAR ▶</button>
+          </div>
+        </section>
+
+        <!-- PASSAGEM DE TEMPO: 2 MESES DEPOIS -->
+        <section id="timelapse-overlay" class="screen-overlay dark-solid hidden">
+          <div class="timelapse-card">
+            <div class="tl-clock">⏳</div>
+            <h2>2 MESES DEPOIS...</h2>
+            <p>
+              Após dois meses de superação mantendo a operação em pé durante a <strong>DL</strong> (sem contrato),
+              <strong>Bolandeira</strong> e <strong>Pirajá</strong> finalmente conquistam os novos contratos — com a
+              <strong class="hl-orange">Barcino</strong> e a <strong class="hl-cyan">Hydrosistem</strong>!
+            </p>
+            <p class="tl-call">Agora é hora de ir a campo, recuperar terreno e virar o jogo nos indicadores!</p>
+            <button type="button" id="btn-timelapse-go" class="rpg-btn primary">IR PARA O MAPA DE SALVADOR ▶</button>
+          </div>
+        </section>
+
+        <!-- MINIGAME 2: PAINEL SUBTERRÂNEO GIRA-CANOS (PIRAJÁ) -->
+        <section id="piraja-overlay" class="screen-overlay hidden">
+          <div class="piraja-panel">
+            <div class="piraja-top">
+              <div class="piraja-title" id="piraja-title">CIRCUITO 1/2 — PIRAJÁ</div>
+              <div class="piraja-meters">
+                <div class="p-meter">
+                  <span>⚠️ Pressão Ladeira</span>
+                  <div class="p-bar"><div id="piraja-pressure-fill"></div></div>
+                </div>
+                <div class="p-meter">
+                  <span>📉 IVRE</span>
+                  <div class="p-bar"><div id="piraja-ivre-fill"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="piraja-hint">Toque nos canos (ou Setas + Espaço) para girar 90° e ligar 💧 ALTA → 🔧 HYDRO → ✅ TRONCO</div>
+            <div id="piraja-grid" class="piraja-grid"></div>
+          </div>
+        </section>
+
+        <!-- POP-UP DE CONQUISTA / FORJA DA NOTA TÉCNICA -->
+        <section id="achievement-overlay" class="screen-overlay hidden">
+          <div class="ach-card">
+            <div class="ach-icon" id="ach-icon">✅</div>
+            <div class="ach-kicker" id="ach-kicker">INDICADOR VALIDADO</div>
+            <h3 id="ach-title">QUANTIDADE DE REDES LAVADAS</h3>
+            <p id="ach-meta" class="ach-meta"></p>
+            <div id="ach-item" class="ach-item"></div>
+            <div id="ach-levelup" class="ach-levelup"></div>
+            <button type="button" id="btn-ach-continue" class="rpg-btn success">CONTINUAR ▶</button>
+          </div>
+        </section>
+
+        <!-- MODAL DA MOCHILA / INVENTÁRIO RPG -->
+        <section id="inventory-overlay" class="screen-overlay hidden">
+          <div class="inv-card">
+            <div class="inv-head">
+              <h3>🎒 Mochila da Marília — OETR</h3>
+              <button type="button" id="btn-inv-close" class="hud-icon-btn" aria-label="Fechar mochila">✕</button>
+            </div>
+            <div class="inv-level" id="inv-level-text"></div>
+            <div class="inv-list" id="inv-list"></div>
+          </div>
+        </section>
+
+        <!-- EPÍLOGO ETAPA 1: PERGAMINHO DA NOTA TÉCNICA -->
+        <section id="epilogue-overlay" class="screen-overlay hidden">
+          <div class="parchment-card">
+            <div class="parch-crown">🏆 MISSÃO CUMPRIDA — OETR EMBASA</div>
+            <blockquote id="ep-quote">"O Moderniza mudou o mapa. Nós aprendemos a jogar o novo jogo."</blockquote>
+            <div class="parch-grid" id="ep-results-list"></div>
+            <div class="parch-status">Status da Nota Técnica: <strong>Entregue e Validada ✅</strong></div>
+            <div class="parch-medals-title">🏅 Medalhas Desbloqueadas na Partida</div>
+            <div class="parch-medals" id="ep-medals-list"></div>
+            <button type="button" id="btn-go-credits" class="rpg-btn gold">🎉 VER COMEMORAÇÃO DA EQUIPE ▶</button>
+          </div>
+        </section>
+
+        <!-- EPÍLOGO ETAPA 2: COMEMORAÇÃO + CRÉDITOS + QR CODE -->
+        <section id="credits-overlay" class="credits-bar hidden">
+          <div class="credits-speech" id="credits-speech"></div>
+          <div class="credits-bottom">
+            <div class="credits-thanks">
+              <p id="credits-thanks-text"></p>
+              <strong id="credits-footer"></strong>
+              <button type="button" id="btn-replay" class="rpg-btn primary">🔄 JOGAR NOVAMENTE</button>
+            </div>
+            <div class="qr-card">
+              <canvas id="qr-canvas" width="112" height="112"></canvas>
+              <span id="qr-caption">Escaneie para jogar!</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOTÕES DE DESPACHO DUPLO (FEDERAÇÃO) — MODO PAISAGEM / DESKTOP -->
+        <div id="federacao-controls" class="dispatch-bar hidden">
+          <button type="button" id="btn-dispatch-rede" class="dispatch-btn rede">
+            🟠 EQUIPE DE REDE <small>[1]</small>
+          </button>
+          <button type="button" id="btn-dispatch-ramal" class="dispatch-btn ramal">
+            🔵 EQUIPE DE RAMAL <small>[2]</small>
+          </button>
+        </div>
+
+        <!-- BOTÃO ACESSÍVEL DE ESCUDO / ENTREGA NO BOSS (QUANDO TOUCH OCULTO) -->
+        <div id="boss-controls" class="dispatch-bar hidden">
+          <button type="button" id="btn-boss-action" class="rpg-btn gold" aria-label="Ativar escudo ou entregar Nota Técnica">
+            🛡️ ESCUDO [ESPAÇO]
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== DECK DE CONTROLES TÁTEIS (MOBILE) ==================== -->
+    <footer id="touch-deck" class="hidden">
+      <div class="joystick-zone" id="joystick-zone">
+        <div class="joystick-base" id="joystick-base">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="action-zone">
+        <button type="button" id="btn-action" class="touch-action-btn">AÇÃO</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Scripts carregados em ordem (funciona tanto via servidor HTTP quanto via file://) -->
+  <script src="src/config.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/qr.js"></script>
+  <script src="src/sprites.js"></script>
+  <script src="src/maps.js"></script>
+  <script src="src/dialogues.js"></script>
+  <script src="src/arcade-scoring.js"></script>
+  <script src="src/leaderboard.js"></script>
+  <script src="src/arcade.js"></script>
+  <script src="src/viewport.js"></script>
+  <script src="src/minigames.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
