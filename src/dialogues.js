@@ -23,7 +23,7 @@ window.OETR.Dialogues = (function () {
         { speaker: 'piraja', expr: 'confiante', text: 'Pirajá sem surpresas hoje. Vamos ver o que vem nessa RAC.' },
       ],
       federacao: [
-        { speaker: 'federacao', expr: 'animada', text: 'Tudo alinhado na Federação, Marília! Só esperando você abrir a pauta.' },
+        { speaker: 'federacao', expr: 'animado', text: 'Tudo alinhado na Federação, Marília! Só esperando você abrir a pauta.' },
       ],
       cabula: [
         { speaker: 'cabula', expr: 'relogio', text: 'Cheguei no horário, hein! Cabula pronto para mais uma RAC.' },
@@ -84,7 +84,7 @@ window.OETR.Dialogues = (function () {
       { speaker: 'sistema', expr: 'alerta', text: '⚠️ REESTRUTURAÇÃO EM ANDAMENTO: redistribuindo pessoas, empresas, contratos e novas metas...' },
       { speaker: 'bolandeira', expr: 'assustado', text: 'Espera aí! O painel mudou inteiro! Bolandeira e Pirajá ficaram sem contrato — caímos em DL!' },
       { speaker: 'piraja', expr: 'tenso', text: 'Sem contrato vigente?! Como a gente vai segurar a operação na ponta desse jeito?!' },
-      { speaker: 'federacao', expr: 'incredula', text: 'E aqui na Federação e no Cabula, toda a distribuição de equipes, empresas e contratos mudou de uma vez!' },
+      { speaker: 'federacao', expr: 'incredulo', text: 'E aqui na Federação e no Cabula, toda a distribuição de equipes, empresas e contratos mudou de uma vez!' },
       { speaker: 'cabula', expr: 'choque', text: 'Sem falar nessas metas novas... Ninguém nunca ouviu falar e os números são praticamente imbatíveis!' },
       { speaker: 'gerente', expr: 'seria', text: 'Respirem fundo, pessoal. O Moderniza tirou o mapa do eixo, mas a OETR não trava.' },
       { speaker: 'gerente', expr: 'determinada', text: 'Vamos encarar frente por frente, região por região. No fim do ano, eu junto os 4 resultados na Nota Técnica e entrego ao Assessor!' },
@@ -126,9 +126,9 @@ window.OETR.Dialogues = (function () {
 
     // 6. Missão 3 — Federação
     federacaoIntro: [
-      { speaker: 'federacao', expr: 'preocupada', text: 'Que bom que chegou, Marília! Na Federação o Moderniza mexeu em toda a divisão das equipes e contratos!' },
+      { speaker: 'federacao', expr: 'preocupado', text: 'Que bom que chegou, Marília! Na Federação o Moderniza mexeu em toda a divisão das equipes e contratos!' },
       { speaker: 'gerente', expr: 'seria', text: 'E o ISE mede extravasamentos de redes E ramais. Como está a operação na ponta?' },
-      { speaker: 'federacao', expr: 'seria', text: 'Temos duas frentes distintas: Equipe de Rede e Equipe de Ramal. Se mandar o chamado para a frente errada, gera retrabalho e atrasa tudo!' },
+      { speaker: 'federacao', expr: 'serio', text: 'Temos duas frentes distintas: Equipe de Rede e Equipe de Ramal. Se mandar o chamado para a frente errada, gera retrabalho e atrasa tudo!' },
       { speaker: 'federacao', expr: 'confiante', text: 'Leia bem cada ocorrência no mapa e despache a equipe certa!' },
     ],
     federacaoOutro: [

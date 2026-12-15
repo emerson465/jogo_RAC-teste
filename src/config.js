@@ -6,9 +6,10 @@
  * numéricos reais do ano e o link do QR Code exibido no encerramento!
  * Não é necessário alterar nenhuma outra parte do código do jogo.
  */
-window.OETR = window.OETR || {};
+const _oetrRoot = typeof globalThis !== 'undefined' ? globalThis : window;
+_oetrRoot.OETR = _oetrRoot.OETR || {};
 
-window.OETR.CONFIG = {
+_oetrRoot.OETR.CONFIG = {
   // Título e subtítulo da tela inicial
   gameTitle: 'OETR: MISSÃO MODERNIZA',
   gameSubtitle: 'Um ano de redes, ramais, metas imbatíveis... e alguns ajustes.',
@@ -18,7 +19,7 @@ window.OETR.CONFIG = {
     gerente:    { name: 'Marília — Gerente OETR', short: 'Marília' },
     bolandeira: { name: 'Supervisor Bolandeira',  short: 'Bolandeira' },
     piraja:     { name: 'Supervisor Pirajá',      short: 'Pirajá' },
-    federacao:  { name: 'Supervisora Federação',  short: 'Federação' },
+    federacao:  { name: 'Supervisor Federação',   short: 'Federação' },
     cabula:     { name: 'Supervisor Cabula',      short: 'Cabula' },
     assessor:   { name: 'Assessor',               short: 'Assessor' },
     sistema:    { name: 'SISTEMA MODERNIZA',      short: 'Sistema' },
@@ -72,3 +73,7 @@ window.OETR.CONFIG = {
   closingThanks: 'Obrigado a cada pessoa da OETR que fez esse ano acontecer — na rede, no ramal, na supervisão e na gestão.',
   closingFooter: 'FIM DE JOGO — BOAS FESTAS!',
 };
+
+if (typeof module === 'object' && module.exports) {
+  module.exports = _oetrRoot.OETR.CONFIG;
+}

@@ -5,37 +5,42 @@
  * Inclui contornos nítidos (outlines), sombreamento multi-tom, iluminação,
  * animação de respiração/caminhada e retratos expressivos de alta definição.
  */
-window.OETR = window.OETR || {};
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  root.OETR = root.OETR || {};
+  root.OETR.Sprites = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  // Polyfill leve para ctx.roundRect em navegadores sem suporte nativo
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+      let r = [0, 0, 0, 0];
+      if (typeof radii === 'number') {
+        r = [radii, radii, radii, radii];
+      } else if (Array.isArray(radii)) {
+        if (radii.length === 1) r = [radii[0], radii[0], radii[0], radii[0]];
+        else if (radii.length === 2) r = [radii[0], radii[1], radii[0], radii[1]];
+        else if (radii.length === 3) r = [radii[0], radii[1], radii[2], radii[1]];
+        else if (radii.length >= 4) r = [radii[0], radii[1], radii[2], radii[3]];
+      }
+      const maxR = Math.min(Math.abs(w) / 2, Math.abs(h) / 2);
+      const [tl, tr, br, bl] = r.map(v => Math.max(0, Math.min(v || 0, maxR)));
+      this.moveTo(x + tl, y);
+      this.lineTo(x + w - tr, y);
+      this.quadraticCurveTo(x + w, y, x + w, y + tr);
+      this.lineTo(x + w, y + h - br);
+      this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+      this.lineTo(x + bl, y + h);
+      this.quadraticCurveTo(x, y + h, x, y + h - bl);
+      this.lineTo(x, y + tl);
+      this.quadraticCurveTo(x, y, x + tl, y);
+      this.closePath();
+      return this;
+    };
+  }
 
-// Polyfill leve para ctx.roundRect em navegadores sem suporte nativo
-if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
-  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
-    let r = [0, 0, 0, 0];
-    if (typeof radii === 'number') {
-      r = [radii, radii, radii, radii];
-    } else if (Array.isArray(radii)) {
-      if (radii.length === 1) r = [radii[0], radii[0], radii[0], radii[0]];
-      else if (radii.length === 2) r = [radii[0], radii[1], radii[0], radii[1]];
-      else if (radii.length === 3) r = [radii[0], radii[1], radii[2], radii[1]];
-      else if (radii.length >= 4) r = [radii[0], radii[1], radii[2], radii[3]];
-    }
-    const maxR = Math.min(Math.abs(w) / 2, Math.abs(h) / 2);
-    const [tl, tr, br, bl] = r.map(v => Math.max(0, Math.min(v || 0, maxR)));
-    this.moveTo(x + tl, y);
-    this.lineTo(x + w - tr, y);
-    this.quadraticCurveTo(x + w, y, x + w, y + tr);
-    this.lineTo(x + w, y + h - br);
-    this.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
-    this.lineTo(x + bl, y + h);
-    this.quadraticCurveTo(x, y + h, x, y + h - bl);
-    this.lineTo(x, y + tl);
-    this.quadraticCurveTo(x, y, x + tl, y);
-    this.closePath();
-    return this;
-  };
-}
-
-window.OETR.Sprites = (function () {
   const portraitCache = {};
   const failedPortraits = new Set();
 
@@ -77,10 +82,52 @@ window.OETR.Sprites = (function () {
   const bgImgs = {};
   const propImgs = {};
 
-  const ASSET_VER = '?v=marilia4';
+  const ASSET_VER = '?v=supfed1';
+  const VERSIONED_ROLES = new Set(['gerente', 'federacao']);
   let assetsLoadedOnce = false;
 
+  // Mapa multi-role de spritesheets animados (HD / sequenciais / futuros idle_hd)
+  const ROLE_ANIM_SHEETS = {
+    gerente: {
+      running: {
+        src: `assets/spritesheets/marilia_correndo_sheet_hd.png${ASSET_VER}`,
+        layout: 'directional',
+        cols: 8,
+        rows: 4,
+        animScale: 1.2,
+        footRatio: 261 / 288,
+        zeroCelebJump: false,
+      },
+      celebrate: {
+        src: `assets/spritesheets/marilia_parado_comemorando_sheet_hd.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 0.92,
+        footRatio: 552 / 576,
+        zeroCelebJump: true,
+      },
+    },
+    federacao: {
+      celebrate: {
+        src: `assets/spritesheets/supervisor_federacao_comemorando_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_federacao_comemorando_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 1.0938,
+        footRatio: 613 / 672,
+        zeroCelebJump: true,
+      },
+    },
+  };
+
   function loadImg(src) {
+    if (typeof Image === 'undefined') {
+      return { src, complete: false, naturalWidth: 0, naturalHeight: 0 };
+    }
     const im = new Image();
     im.src = src;
     return im;
@@ -90,19 +137,31 @@ window.OETR.Sprites = (function () {
     return !!(im && im.complete && im.naturalWidth > 0);
   }
 
-  let gerenteAnimSheets = {};
+  const roleAnimImgs = {};
+  function getAssetVersionForRole(role) {
+    return VERSIONED_ROLES.has(role) ? ASSET_VER : '';
+  }
+
   function loadAll() {
     if (assetsLoadedOnce) return;
     assetsLoadedOnce = true;
     ASSET_SPRITES.forEach(k => {
-      const ver = k === 'gerente' ? ASSET_VER : '';
+      const ver = getAssetVersionForRole(k);
       sheetImgs[k] = loadImg(`assets/spritesheets/${k}_sheet.png${ver}`);
       spriteImgs[k] = loadImg(`assets/sprites/${k}.png${ver}`);
     });
-    gerenteAnimSheets = {
-      running: loadImg(`assets/spritesheets/marilia_correndo_sheet_hd.png${ASSET_VER}`),
-      celebrate: loadImg(`assets/spritesheets/marilia_parado_comemorando_sheet_hd.png${ASSET_VER}`),
-    };
+    Object.keys(ROLE_ANIM_SHEETS).forEach(role => {
+      roleAnimImgs[role] = {};
+      const modes = ROLE_ANIM_SHEETS[role];
+      Object.keys(modes).forEach(mode => {
+        const spec = modes[mode];
+        roleAnimImgs[role][mode] = {
+          primary: loadImg(spec.src),
+          fallback: spec.fallbackSrc ? loadImg(spec.fallbackSrc) : null,
+          spec,
+        };
+      });
+    });
     ASSET_TRUCKS.forEach(k => { truckImgs[k] = loadImg(`assets/sprites/truck_${k}.png`); });
     Object.keys(ASSET_BGS).forEach(k => { bgImgs[k] = loadImg(ASSET_BGS[k]); });
     Object.keys(ASSET_PROPS).forEach(k => {
@@ -110,6 +169,51 @@ window.OETR.Sprites = (function () {
     });
   }
   loadAll();
+
+  function getRoleAnimSpec(role, mode) {
+    return (ROLE_ANIM_SHEETS[role] && ROLE_ANIM_SHEETS[role][mode]) || null;
+  }
+
+  function resolveRoleAnim(role, opts = {}, frame = 0, dir = 'down') {
+    const roleImgs = roleAnimImgs[role];
+    const roleSpecs = ROLE_ANIM_SHEETS[role];
+    if (!roleImgs || !roleSpecs) return null;
+
+    let mode = null;
+    if (opts.celebrate && roleSpecs.celebrate) {
+      mode = 'celebrate';
+    } else if (opts.running && frame > 0 && roleSpecs.running) {
+      mode = 'running';
+    } else if (!opts.celebrate && frame === 0 && dir === 'down' && roleSpecs.idle_hd) {
+      mode = 'idle_hd';
+    }
+    if (!mode || !roleImgs[mode]) return null;
+
+    const entry = roleImgs[mode];
+    if (isImgReady(entry.primary)) {
+      return { mode, sheet: entry.primary, spec: entry.spec, isFallback: false };
+    }
+    if (entry.fallback && isImgReady(entry.fallback)) {
+      return { mode, sheet: entry.fallback, spec: entry.spec, isFallback: true };
+    }
+    return null;
+  }
+
+  function getRoleAssetUrls(role) {
+    const ver = getAssetVersionForRole(role);
+    const anims = {};
+    if (ROLE_ANIM_SHEETS[role]) {
+      Object.keys(ROLE_ANIM_SHEETS[role]).forEach(mode => {
+        anims[mode] = { ...ROLE_ANIM_SHEETS[role][mode] };
+      });
+    }
+    return {
+      portrait: ASSET_PORTRAITS.includes(role) ? `assets/portraits/${role}.png${ver}` : null,
+      sprite: ASSET_SPRITES.includes(role) ? `assets/sprites/${role}.png${ver}` : null,
+      sheet: ASSET_SPRITES.includes(role) ? `assets/spritesheets/${role}_sheet.png${ver}` : null,
+      anims,
+    };
+  }
 
   const DIR_TO_ROW = { down: 0, left: 1, right: 2, up: 3 };
 
@@ -168,11 +272,11 @@ window.OETR.Sprites = (function () {
       bgTop: '#0f766e', bgBot: '#042f2e', ring: '#2dd4bf',
     },
     federacao: {
-      skin: '#a96c46', skinHi: '#c4835b', skinShade: '#7d4a2b',
-      hair: '#18181b', hairMid: '#2e2e36', hairHi: '#52525b', hairStyle: 'bun',
-      outfit: '#2563eb', outfitHi: '#60a5fa', outfitDark: '#1e3a8a',
-      shirt: '#ffffff', accent: '#fb923c', pants: '#1e293b', shoe: '#0f172a',
-      glasses: false, hat: null,
+      skin: '#d89b72', skinHi: '#ebb692', skinShade: '#b27752',
+      hair: '#231915', hairMid: '#3a2a23', hairHi: '#594238', hairStyle: 'short',
+      outfit: '#1e293b', outfitHi: '#334155', outfitDark: '#0f172a',
+      shirt: '#1e293b', accent: '#2563eb', pants: '#111827', shoe: '#f8fafc',
+      glasses: true, beard: true, hat: null,
       bgTop: '#1d4ed8', bgBot: '#172554', ring: '#60a5fa',
     },
     cabula: {
@@ -266,22 +370,15 @@ window.OETR.Sprites = (function () {
     const OL = '#0f172a'; // Outline 16-bit nítido
 
     // Se temos o Spritesheet carregado:
-    // - Marília / Gerente:
-    //   - `marilia_parado_comemorando_sheet_hd.png` (8x4 = 3072x2304, células 384x576, 32 frames sequenciais de 1 direção) quando `opts.celebrate`
-    //   - `marilia_correndo_sheet_hd.png` (8x4 = 1536x1152, células 192x288, 4 direções x 8 frames) quando `opts.running && frame > 0`
-    //   - `gerente_sheet.png` (8x7 = 1280x1680, células 160x240): Rows 0..3 Walk (8 quadros), Rows 4..6 Marília Parado Idle (24 quadros) + fallback limpo
+    // - `ROLE_ANIM_SHEETS` (multi-role): suporta sheets HD/sequenciais por role (`celebrate`, `running`, futuro `idle_hd`)
+    //   - `gerente`: `marilia_parado_comemorando_sheet_hd.png` (8x4 = 3072x2304), `marilia_correndo_sheet_hd.png` (8x4 = 1536x1152)
+    //   - `federacao`: `supervisor_federacao_comemorando_sheet_hd.png` (8x4 = 3584x2688, células 448x672, fallback 512x384)
+    // - `gerente_sheet.png` (8x7 = 1280x1680, células 160x240): Rows 0..3 Walk (8 quadros), Rows 4..6 Marília Parado Idle (24 quadros)
     // - Demais personagens (8x4 = 512x384, células 64x96): Col 0 Idle, Cols 1..6 Walk 6 quadros, Col 7 Celebrate!
-    const wantsCelebrate = role === 'gerente' && !!opts.celebrate;
-    const wantsRunning = role === 'gerente' && !wantsCelebrate && !!opts.running && frame > 0;
-    let sheet = sheetImgs[role];
-    let animMode = 'default';
-    if (wantsCelebrate && isImgReady(gerenteAnimSheets.celebrate)) {
-      sheet = gerenteAnimSheets.celebrate;
-      animMode = 'celebrate';
-    } else if (wantsRunning && isImgReady(gerenteAnimSheets.running)) {
-      sheet = gerenteAnimSheets.running;
-      animMode = 'running';
-    }
+    const resolvedAnim = resolveRoleAnim(role, opts, frame, dir);
+    let sheet = resolvedAnim ? resolvedAnim.sheet : sheetImgs[role];
+    const animMode = resolvedAnim ? resolvedAnim.mode : 'default';
+    const animSpec = resolvedAnim ? resolvedAnim.spec : null;
 
     if (isImgReady(sheet)) {
       const isHdSheet = sheet.naturalWidth >= 1024 && sheet.naturalWidth % 8 === 0;
@@ -293,18 +390,19 @@ window.OETR.Sprites = (function () {
       let col = 0;
 
       const celebWave = opts.celebrate ? Math.abs(Math.sin(t * 7.8 + cx * 0.05)) : 0;
-      const celebJump = animMode === 'celebrate' ? 0 : celebWave * 9;
+      const celebJump = (animSpec && animSpec.zeroCelebJump) ? 0 : celebWave * 9;
 
-      if (animMode === 'celebrate') {
-        // 32 frames sequenciais em grade 8x4 (1 única direção varrendo linhas x colunas)
+      if (animSpec && animSpec.layout === 'sequential') {
+        // Quadros sequenciais em grade 8x4 (varrendo linhas x colunas de forma fluida)
         const totalSeq = maxCols * maxRows;
-        const seqIdx = Math.floor(t * 7.5) % totalSeq;
+        const seqFps = animSpec.fps || 7.5;
+        const seqIdx = Math.floor(t * seqFps) % totalSeq;
         row = Math.floor(seqIdx / maxCols);
         col = seqIdx % maxCols;
-      } else if (animMode === 'running') {
+      } else if (animSpec && animSpec.layout === 'directional') {
         // 4 direções x 8 frames em grade 8x4
         row = DIR_TO_ROW[dir] !== undefined ? DIR_TO_ROW[dir] : 0;
-        col = (frame - 1) % maxCols;
+        col = frame > 0 ? ((frame - 1) % maxCols) : 0;
       } else if (role === 'gerente' && maxRows >= 7) {
         // Sheet HD 8x7 da Marília (andando nas 4 direções + 24 quadros de marilia_parado)
         if (opts.celebrate) {
@@ -347,7 +445,7 @@ window.OETR.Sprites = (function () {
       }
 
       const scale = opts.scale || 1;
-      const animScale = animMode === 'running' ? 1.2 : (animMode === 'celebrate' ? 0.92 : 1);
+      const animScale = (animSpec && animSpec.animScale) || 1;
       const drawW = Math.round(48 * scale * animScale);
       const drawH = Math.round(72 * scale * animScale);
 
@@ -378,7 +476,8 @@ window.OETR.Sprites = (function () {
       // Quadro exato (col, row) do spritesheet + respiração sutil quando parado
       ctx.save();
       ctx.translate(0, -celebJump);
-      if (!isMoving && !opts.celebrate && !(role === 'gerente' && maxRows >= 7 && dir === 'down')) {
+      const suppressIdleBreath = !!(animSpec && animSpec.layout === 'sequential') || (role === 'gerente' && maxRows >= 7 && dir === 'down');
+      if (!isMoving && !opts.celebrate && !suppressIdleBreath) {
         const b = idleBreath * 0.011;
         ctx.scale(1 + b, 1 - b);
       }
@@ -388,9 +487,7 @@ window.OETR.Sprites = (function () {
       } else {
         ctx.imageSmoothingEnabled = false;
       }
-      const footRatio = animMode === 'running'
-        ? (261 / 288)
-        : (animMode === 'celebrate' ? (552 / 576) : (90 / 96));
+      const footRatio = (animSpec && animSpec.footRatio) || (90 / 96);
       const footOffset = Math.round(drawH * footRatio);
       ctx.drawImage(
         sheet,
@@ -693,6 +790,15 @@ window.OETR.Sprites = (function () {
         ctx.fillRect(-1.2 + ex, -30.5, 2.4, 1.2);
       }
 
+      if (s.beard) {
+        ctx.fillStyle = s.hair;
+        ctx.beginPath();
+        ctx.roundRect(-7.5 + ex * 0.4, -27.2, 15, 4.6, [1, 1, 4, 4]);
+        ctx.fill();
+        ctx.fillStyle = s.skin;
+        ctx.fillRect(-3.2 + ex * 0.5, -26.8, 6.4, 2.2);
+      }
+
       // Sorriso simpático
       ctx.fillStyle = '#7c2d12';
       ctx.fillRect(-2 + ex * 0.5, -26.2, 4, 1.4);
@@ -757,7 +863,8 @@ window.OETR.Sprites = (function () {
       const file = GERENTE_EMOTE_PORTRAITS[expression] || 'gerente';
       url = `assets/portraits/${file}.png${ASSET_VER}`;
     } else if (ASSET_PORTRAITS.includes(role)) {
-      url = `assets/portraits/${role}.png`;
+      const ver = getAssetVersionForRole(role);
+      url = `assets/portraits/${role}.png${ver}`;
     }
     if (url && !failedPortraits.has(url)) {
       return url;
@@ -908,8 +1015,8 @@ window.OETR.Sprites = (function () {
     }
 
     // Expressões faciais
-    const worried = ['assustado', 'tenso', 'incredula', 'choque', 'preocupada', 'alerta'].includes(expression);
-    const happy = ['sorrindo', 'animada', 'aliviado', 'comemorando', 'orgulhoso', 'radiante', 'empolgado', 'vibrando', 'rindo', 'aliviada'].includes(expression);
+    const worried = ['assustado', 'tenso', 'incredula', 'incredulo', 'choque', 'preocupada', 'preocupado', 'alerta'].includes(expression);
+    const happy = ['sorrindo', 'animada', 'animado', 'aliviado', 'comemorando', 'orgulhoso', 'radiante', 'empolgado', 'vibrando', 'rindo', 'aliviada'].includes(expression);
     const superHappy = ['rindo', 'radiante', 'vibrando', 'comemorando'].includes(expression);
     const serious = ['seria', 'determinada', 'determinado', 'firme', 'focado', 'analitico', 'serio', 'atenta', 'ligada'].includes(expression);
     const cheeky = expression === 'maroto';
@@ -959,6 +1066,18 @@ window.OETR.Sprites = (function () {
       rr(ctx, 30, 33, 15, 13, 3, 'rgba(186, 230, 253, 0.22)', OL, 2.2);
       rr(ctx, 51, 33, 15, 13, 3, 'rgba(186, 230, 253, 0.22)', OL, 2.2);
       ctx.fillStyle = OL; ctx.fillRect(45, 38, 6, 2.4);
+    }
+
+    // Barba curta
+    if (s.beard) {
+      ctx.fillStyle = s.hair;
+      ctx.beginPath();
+      ctx.roundRect(27, 46, 42, 16, [4, 4, 14, 14]);
+      ctx.fill();
+      ctx.fillStyle = s.skin;
+      ctx.beginPath();
+      ctx.roundRect(35, 47, 26, 9, 4);
+      ctx.fill();
     }
 
     // Boca
@@ -1626,7 +1745,13 @@ window.OETR.Sprites = (function () {
   }
 
   return {
+    ASSET_VER,
+    ROLE_ANIM_SHEETS,
+    STYLES,
     loadAll,
+    getRoleAnimSpec,
+    resolveRoleAnim,
+    getRoleAssetUrls,
     drawCharacter,
     getPortraitURL,
     getProceduralPortraitURL,
@@ -1643,4 +1768,4 @@ window.OETR.Sprites = (function () {
     registerPropAsset,
     drawEmote,
   };
-})();
+});

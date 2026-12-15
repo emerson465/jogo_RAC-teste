@@ -3,9 +3,14 @@
  * MOTOR SONORO CHIPTUNE 8-BIT / 16-BIT (Web Audio API — Zero Arquivos Externos)
  * ============================================================================
  */
-window.OETR = window.OETR || {};
-
-window.OETR.Audio = (function () {
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  root.OETR = root.OETR || {};
+  root.OETR.Audio = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function (root) {
   let ctx = null;
   let muted = false;
   let paused = false;
@@ -66,7 +71,7 @@ window.OETR.Audio = (function () {
 
   function ensureContext() {
     if (!ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const AudioCtx = root.AudioContext || root.webkitAudioContext;
       if (!AudioCtx) return null;
       ctx = new AudioCtx();
       masterGain = ctx.createGain();
@@ -190,7 +195,7 @@ window.OETR.Audio = (function () {
     gerente: 520,
     bolandeira: 330,
     piraja: 360,
-    federacao: 570,
+    federacao: 380,
     cabula: 410,
     assessor: 280,
     sistema: 220,
@@ -322,6 +327,7 @@ window.OETR.Audio = (function () {
   }
 
   return {
+    SPEAKER_PITCH: Object.freeze({ ...SPEAKER_PITCH }),
     unlock,
     playMusic,
     stopMusic,
@@ -332,4 +338,4 @@ window.OETR.Audio = (function () {
     isMuted: () => muted,
     isPaused: () => paused,
   };
-})();
+});

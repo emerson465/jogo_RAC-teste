@@ -589,7 +589,7 @@
       const sups = [
         { role: 'bolandeira', x: 196, y: 156, dir: 'down', tag: 'Bolandeira' },
         { role: 'piraja',     x: 410, y: 156, dir: 'down', tag: 'Pirajá' },
-        { role: 'federacao',  x: 196, y: 318, dir: 'up',   tag: 'Federação' },
+        { role: 'federacao',  x: 196, y: 318, dir: state.allMissionsDone ? 'down' : 'up', tag: 'Federação' },
         { role: 'cabula',     x: 410, y: 318, dir: 'up',   tag: 'Cabula' },
       ];
       sups.forEach(s => {
@@ -679,11 +679,13 @@
     }
 
     if (state.scene === 'FEDERACAO') {
+      const fedDone = !!state.completed.federacao;
+      const fedCelebrate = fedDone || !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'federacao' && activeMinigame.state.done);
       const list = [
         {
           id: 'sup_fed', x: 365, y: 330, r: 58,
-          npc: { role: 'federacao', x: 365, y: 330, dir: 'up', tag: 'Sup. Federação' },
-          prompt: state.completed.federacao ? '💬 Supervisora' : '🏘️ Iniciar Despacho',
+          npc: { role: 'federacao', x: 365, y: 330, dir: fedCelebrate ? 'down' : 'up', celebrate: fedCelebrate, tag: 'Sup. Federação' },
+          prompt: fedDone ? '💬 Supervisor' : '🏘️ Iniciar Despacho',
           action: () => {
             if (!state.completed.federacao) {
               startDialogue(Dialogues.federacaoIntro, () => startMinigame('federacao'));
@@ -1106,7 +1108,7 @@
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.federacao) {
-        gameAPI.showBark('Converse com a Supervisora da Federação perto da base!', 'federacao', 4.5);
+        gameAPI.showBark('Converse com o Supervisor da Federação perto da base!', 'federacao', 4.5);
       }
     } else if (sceneName === 'CABULA') {
       player.x = 80; player.y = 240; player.dir = 'right';
