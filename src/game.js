@@ -59,6 +59,7 @@
     epOverlay:     document.getElementById('epilogue-overlay'),
     epQuote:       document.getElementById('ep-quote'),
     epResultsList: document.getElementById('ep-results-list'),
+    epConsolidated:document.getElementById('ep-consolidated'),
     epMedalsList:  document.getElementById('ep-medals-list'),
     btnGoCredits:  document.getElementById('btn-go-credits'),
     credOverlay:   document.getElementById('credits-overlay'),
@@ -129,30 +130,30 @@
 
   // ==================== INVENTÁRIO & NÍVEIS RPG ====================
   const INVENTORY_CATALOG = [
-    { id: 'cafe',       icon: '☕', name: 'Café da RAC',               desc: 'Item inicial. Mantém a calma diante de mudanças inesperadas.' },
-    { id: 'plano',      icon: '📋', name: 'Plano Pós-Moderniza',       desc: 'Desbloqueado na RAC do Rio Vermelho.' },
-    { id: 'bolandeira', icon: '🌊', name: 'Selo Bolandeira (Barcino)', desc: 'Evidência 1/4: Quantidade de Redes Lavadas.' },
-    { id: 'piraja',     icon: '🔧', name: 'Selo Pirajá (Hydrosistem)', desc: 'Evidência 2/4: IVRE sob controle.' },
-    { id: 'federacao',  icon: '🏘️', name: 'Selo Federação (Redes & Ramais)', desc: 'Evidência 3/4: ISE no verde.' },
-    { id: 'cabula',     icon: '⏱️', name: 'Selo Cabula (SS Relâmpago)',desc: 'Evidência 4/4: IRE batido no prazo.' },
-    { id: 'nota',       icon: '📜', name: 'Nota Técnica OETR',         desc: 'Item Lendário forjado com os 4 indicadores.' },
+    { id: 'cafe',       icon: '☕', name: 'Café da RAC',                    desc: 'Item inicial. Mantém o foco para conduzir a RAC OETR 2026.' },
+    { id: 'plano',      icon: '📋', name: 'Plano Pós-DL (Mai/2026)',        desc: 'Virada pós-1º sem: novos contratos, IDG e ProcessFlow.' },
+    { id: 'bolandeira', icon: '🌊', name: 'Selo OETR-1 (Cons. Bolandeira)', desc: 'Evidência 1/4: 72,92 km lavados (182,3%) e IRE 23,6 h/SS.' },
+    { id: 'piraja',     icon: '🔧', name: 'Selo OETR-3 (Hydrossistem)',     desc: 'Evidência 2/4: 93,96 km (234,9%), IVRE 4,86 e EEE Pedrinhas.' },
+    { id: 'federacao',  icon: '🏘️', name: 'Selo OETR-2 (Consórcio EL)',     desc: 'Evidência 3/4: ISE 6,74, SRP 96,1%, IRE 13,6h e 48,99 km.' },
+    { id: 'cabula',     icon: '⏱️', name: 'Selo OETR-4 (Consórcio EL)',     desc: 'Evidência 4/4: IRE 7,7 h/SS, SRP 99,2%, Ribeira e Grade PVC.' },
+    { id: 'nota',       icon: '📜', name: 'Nota Técnica RAC OETR 2026',     desc: 'Consolidado: 247,8 km, IRE 17,8h, SRP 99,4% e SLA 82%.' },
   ];
 
   const LEVELS = [
-    'Lv. 1 — Sobrevivendo ao Moderniza',
-    'Lv. 2 — Pós-DL em Tração',
-    'Lv. 3 — Fluxo Dominado',
+    'Lv. 1 — 1º Semestre: Efeito Dominó',
+    'Lv. 2 — Saída da DL em Tração',
+    'Lv. 3 — Fluxo & IDG em Alta',
     'Lv. 4 — Sintonia Rede & Ramal',
-    'Lv. 5 — Pronta pra Nota Técnica',
-    'Lv. MAX — OETR Imbatível! 🏆',
+    'Lv. 5 — Pronta p/ Nota Técnica',
+    'Lv. MAX — RAC OETR 2026 Aprovada! 🏆',
   ];
 
   const MEDAL_INFO = [
-    { key: 'hidrojato',  label: '💧 Mestre do Hidrojato' },
-    { key: 'fluxo',      label: '🔧 Engenheira do Fluxo' },
-    { key: 'retrabalho', label: '🎯 Zero Retrabalho' },
-    { key: 'relampago',  label: '⚡ Relâmpago da SS' },
-    { key: 'imune',      label: '🛡️ Imune aos Ajustes' },
+    { key: 'hidrojato',  label: '💧 Hidrojato 247,8 km' },
+    { key: 'fluxo',      label: '🔧 Fluxo & IDG' },
+    { key: 'retrabalho', label: '🎯 Rede & Ramal' },
+    { key: 'relampago',  label: '⚡ Líder IRE 7,7h' },
+    { key: 'imune',      label: '🛡️ Dados Rastreáveis' },
   ];
 
   const MISSION_ORDER = ['bolandeira', 'piraja', 'federacao', 'cabula'];
@@ -587,10 +588,10 @@
 
       // Supervisores ao redor da mesa (diálogo opcional pré-RAC ou comemoração final)
       const sups = [
-        { role: 'bolandeira', x: 196, y: 156, dir: 'down', tag: 'Bolandeira' },
-        { role: 'piraja',     x: 410, y: 156, dir: 'down', tag: 'Pirajá' },
-        { role: 'federacao',  x: 196, y: 318, dir: state.allMissionsDone ? 'down' : 'up', tag: 'Federação' },
-        { role: 'cabula',     x: 410, y: 318, dir: 'up',   tag: 'Cabula' },
+        { role: 'bolandeira', x: 196, y: 156, dir: 'down', celebrate: state.allMissionsDone, tag: 'Bolandeira' },
+        { role: 'piraja',     x: 410, y: 156, dir: 'down', celebrate: state.allMissionsDone, tag: 'Pirajá' },
+        { role: 'federacao',  x: 196, y: 318, dir: state.allMissionsDone ? 'down' : 'up', celebrate: state.allMissionsDone, tag: 'Federação' },
+        { role: 'cabula',     x: 410, y: 318, dir: state.allMissionsDone ? 'down' : 'up', celebrate: state.allMissionsDone, tag: 'Cabula' },
       ];
       sups.forEach(s => {
         list.push({
@@ -601,10 +602,10 @@
               startDialogue(Dialogues.preRacNpcs[s.role]);
             } else if (state.allMissionsDone) {
               const msgs = {
-                bolandeira: [{ speaker: 'bolandeira', expr: 'sorrindo', text: 'Redes Lavadas entregues com a Barcino! Hora de gerar a Nota Técnica!' }],
-                piraja:     [{ speaker: 'piraja',     expr: 'sorrindo', text: 'IVRE no verde com a Hydrosistem! A mesa está pronta para consolidar.' }],
-                federacao:  [{ speaker: 'federacao',  expr: 'sorrindo', text: 'ISE fechado no verde! Vai lá gerar a Nota Técnica, Marília!' }],
-                cabula:     [{ speaker: 'cabula',     expr: 'sorrindo', text: 'IRE batido no prazo! Só falta entregar ao Assessor!' }],
+                bolandeira: [{ speaker: 'bolandeira', expr: 'sorrindo', text: 'OETR-1 (Cons. Bolandeira): 72,92 km lavados (182,3%) e IRE em 23,6 h/SS! Bora gerar a Nota!' }],
+                piraja:     [{ speaker: 'piraja',     expr: 'sorrindo', text: 'OETR-3 (Hydrossistem): 93,96 km (234,9%), IVRE 4,86 nov/26 e EEE Pedrinhas! Mesa pronta!' }],
+                federacao:  [{ speaker: 'federacao',  expr: 'sorrindo', text: 'OETR-2 (Consórcio EL): SRP 96,1%, IRE 13,6h, 48,99 km e ISE 6,74 nov/26! Hora de consolidar!' }],
+                cabula:     [{ speaker: 'cabula',     expr: 'sorrindo', text: 'OETR-4 (Consórcio EL): IRE líder 7,7 h/SS, SRP 99,2% e Grade de PVC! Só falta o Assessor!' }],
               };
               startDialogue(msgs[s.role]);
             }
@@ -615,11 +616,13 @@
     }
 
     if (state.scene === 'BOLANDEIRA') {
+      const bolDone = !!state.completed.bolandeira;
+      const bolCelebrate = bolDone || !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'bolandeira' && activeMinigame.state.done);
       const list = [
         {
           id: 'sup_bol', x: 480, y: 122, r: 56,
-          npc: { role: 'bolandeira', x: 480, y: 122, dir: 'down', tag: 'Sup. Bolandeira' },
-          prompt: state.completed.bolandeira ? '💬 Supervisor' : '💧 Iniciar Missão',
+          npc: { role: 'bolandeira', x: 480, y: 122, dir: 'down', celebrate: bolCelebrate, tag: 'Sup. Bolandeira' },
+          prompt: bolDone ? '💬 Supervisor' : '💧 Iniciar Missão',
           action: () => {
             if (!state.completed.bolandeira) {
               startDialogue(Dialogues.bolandeiraIntro, () => startMinigame('bolandeira'));
@@ -630,8 +633,8 @@
         },
         {
           id: 'npc_barcino', x: 205, y: 375, r: 48,
-          npc: { role: 'barcino', x: 205, y: 375, dir: 'right', tag: 'Barcino' },
-          prompt: '💬 Técnico Barcino',
+          npc: { role: 'barcino', x: 205, y: 375, dir: 'right', tag: 'Cons. Bolandeira' },
+          prompt: '💬 Cons. Bolandeira',
           action: () => startDialogue(Dialogues.fieldNpcs.barcino),
         },
       ];
@@ -662,8 +665,8 @@
         },
         {
           id: 'npc_hydro', x: 220, y: 370, r: 48,
-          npc: { role: 'hydrosistem', x: 220, y: 370, dir: 'right', tag: 'Hydrosistem' },
-          prompt: '💬 Hydrosistem',
+          npc: { role: 'hydrosistem', x: 220, y: 370, dir: 'right', tag: 'Hydrossistem' },
+          prompt: '💬 Hydrossistem',
           action: () => startDialogue(Dialogues.fieldNpcs.hydrosistem),
         },
       ];
@@ -684,7 +687,7 @@
       const list = [
         {
           id: 'sup_fed', x: 365, y: 330, r: 58,
-          npc: { role: 'federacao', x: 365, y: 330, dir: fedCelebrate ? 'down' : 'up', celebrate: fedCelebrate, tag: 'Sup. Federação' },
+          npc: { role: 'federacao', x: 365, y: 330, dir: 'down', celebrate: fedCelebrate, tag: 'Sup. Federação' },
           prompt: fedDone ? '💬 Supervisor' : '🏘️ Iniciar Despacho',
           action: () => {
             if (!state.completed.federacao) {
@@ -713,11 +716,13 @@
     }
 
     if (state.scene === 'CABULA') {
+      const cabDone = !!state.completed.cabula;
+      const cabCelebrate = cabDone || !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'cabula' && activeMinigame.state.done);
       const list = [
         {
           id: 'sup_cab', x: 230, y: 150, r: 58,
-          npc: { role: 'cabula', x: 230, y: 150, dir: 'down', tag: 'Sup. Cabula' },
-          prompt: state.completed.cabula ? '💬 Supervisor' : '⏱️ Iniciar Corrida SS',
+          npc: { role: 'cabula', x: 230, y: 150, dir: 'down', celebrate: cabCelebrate, tag: 'Sup. Cabula' },
+          prompt: cabDone ? '💬 Supervisor' : '⏱️ Iniciar Corrida SS',
           action: () => {
             if (!state.completed.cabula) {
               startDialogue(Dialogues.cabulaIntro, () => startMinigame('cabula'));
@@ -946,8 +951,8 @@
     showAchievement({
       icon: '📜',
       kicker: 'ITEM DE MISSÃO OBTIDO',
-      title: 'NOTA TÉCNICA DA OETR (BALANÇO DO ANO)',
-      meta: 'Os 4 indicadores (Redes Lavadas, IVRE, ISE e IRE) foram consolidados em um documento lendário!',
+      title: 'NOTA TÉCNICA — RAC OETR 2026',
+      meta: 'Consolidado: 247,8 km lavados (154,9%), IRE 17,8 h/SS nov, SRP 99,4% out, Carteira R$ 199,24M e ProcessFlow SLA 82%!',
       item: '✨ Porta da Sala da Assessoria desbloqueada à direita!',
       levelup: LEVELS[4],
     }, () => {
@@ -1014,30 +1019,30 @@
     const metaMap = {
       bolandeira: {
         outro: Dialogues.bolandeiraOutro,
-        title: `QUANTIDADE DE REDES LAVADAS (BOLANDEIRA)`,
-        meta: `Contrato: ${cfg.company} | Resultado do ano: ${cfg.summary}`,
-        item: 'Evidência 1/4 — Lavagem Preventiva desbloqueada!',
+        title: `REDES LAVADAS (OETR-1 BOLANDEIRA)`,
+        meta: `Contrato: ${cfg.company} | Resultado: ${cfg.summary}`,
+        item: 'Evidência 1/4 — 72,92 km lavados (182,3%) desbloqueada!',
         next: 'piraja',
       },
       piraja: {
         outro: Dialogues.pirajaOutro,
-        title: `IVRE (PIRAJÁ)`,
-        meta: `Contrato: ${cfg.company} | Resultado do ano: ${cfg.summary}`,
-        item: 'Evidência 2/4 — Fluxo de Rede Estabilizado desbloqueada!',
+        title: `IVRE — REDE PÚBLICA (OETR-3 PIRAJÁ)`,
+        meta: `Contrato: ${cfg.company} | Resultado: ${cfg.summary}`,
+        item: 'Evidência 2/4 — 93,96 km, IVRE 4,86 e IDG IQSE 97,24%!',
         next: 'federacao',
       },
       federacao: {
         outro: Dialogues.federacaoOutro,
-        title: `ISE (FEDERAÇÃO)`,
-        meta: `Operação Reestruturada | Resultado do ano: ${cfg.summary}`,
-        item: 'Evidência 3/4 — Sintonia Redes & Ramais desbloqueada!',
+        title: `ISE — REDES & RAMAIS (OETR-2 FEDERAÇÃO)`,
+        meta: `Contrato: ${cfg.company} | Resultado: ${cfg.summary}`,
+        item: 'Evidência 3/4 — SRP 96,1%, IRE 13,6h e 48,99 km!',
         next: 'cabula',
       },
       cabula: {
         outro: Dialogues.cabulaOutro,
-        title: `IRE (CABULA)`,
-        meta: `Operação Reestruturada | Resultado do ano: ${cfg.summary}`,
-        item: 'Evidência 4/4 — Agilidade da SS desbloqueada!',
+        title: `IRE — AGILIDADE SS (OETR-4 CABULA)`,
+        meta: `Contrato: ${cfg.company} | Resultado: ${cfg.summary}`,
+        item: 'Evidência 4/4 — IRE 7,7 h/SS, SRP 99,2% e Grade de PVC!',
         next: 'rio_vermelho',
       },
     }[id];
@@ -1094,28 +1099,28 @@
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.bolandeira) {
-        gameAPI.showBark('Vá falar com o Supervisor da Bolandeira ali em cima!', 'bolandeira', 4.5);
+        gameAPI.showBark('Fale com o Supervisor da Bolandeira (OETR-1 · Consórcio Bolandeira)!', 'bolandeira', 4.5);
       }
     } else if (sceneName === 'PIRAJA') {
       player.x = 95; player.y = 175; player.dir = 'right';
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.piraja) {
-        gameAPI.showBark('Encontre o Supervisor de Pirajá ao lado do Painel da Rede!', 'piraja', 4.5);
+        gameAPI.showBark('Encontre o Supervisor de Pirajá (OETR-3 · Hydrossistem) junto ao Painel!', 'piraja', 4.5);
       }
     } else if (sceneName === 'FEDERACAO') {
       player.x = 120; player.y = 235; player.dir = 'right';
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.federacao) {
-        gameAPI.showBark('Converse com o Supervisor da Federação perto da base!', 'federacao', 4.5);
+        gameAPI.showBark('Converse com o Supervisor da Federação (OETR-2 · Consórcio EL) perto da base!', 'federacao', 4.5);
       }
     } else if (sceneName === 'CABULA') {
       player.x = 80; player.y = 240; player.dir = 'right';
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.cabula) {
-        gameAPI.showBark('Fale com o Supervisor do Cabula perto do Terminal de SS!', 'cabula', 4.5);
+        gameAPI.showBark('Fale com o Supervisor do Cabula (OETR-4 · Consórcio EL) perto do Terminal!', 'cabula', 4.5);
       }
     } else if (sceneName === 'ASSESSORIA') {
       player.x = 76; player.y = 246; player.dir = 'right';
@@ -1190,10 +1195,10 @@
     el.epResultsList.innerHTML = '';
 
     const rows = [
-      { key: 'bolandeira', title: 'Bolandeira (2 meses DL → Barcino)' },
-      { key: 'piraja',     title: 'Pirajá (2 meses DL → Hydrosistem)' },
-      { key: 'federacao',  title: 'Federação (Redes & Ramais)' },
-      { key: 'cabula',     title: 'Cabula (Agilidade da SS)' },
+      { key: 'bolandeira', title: 'Bolandeira (Pós-DL Mai/26 → Cons. Bolandeira)' },
+      { key: 'piraja',     title: 'Pirajá (Pós-DL Mai/26 → Hydrossistem)' },
+      { key: 'federacao',  title: 'Federação (OETR-2 · Consórcio EL)' },
+      { key: 'cabula',     title: 'Cabula (OETR-4 · Consórcio EL)' },
     ];
     rows.forEach(r => {
       const res = CONFIG.results[r.key];
@@ -1202,6 +1207,9 @@
       div.innerHTML = `<strong>${r.title}</strong><span>${res.indicator}: ${res.summary} ✅</span>`;
       el.epResultsList.appendChild(div);
     });
+    if (el.epConsolidated) {
+      el.epConsolidated.textContent = 'Consolidado OETR: Carteira R$ 199,24M · 247,8 km · IRE 17,8h · SRP Out 99,4% · ProcessFlow SLA 82%';
+    }
 
     el.epMedalsList.innerHTML = '';
     MEDAL_INFO.forEach(m => {
@@ -1388,57 +1396,57 @@
     const META = {
       RIO_VERMELHO: {
         loc: 'Local: Rio Vermelho — Sala da RAC',
-        status: state.allMissionsDone ? 'Status: Consolidação OETR' : (state.modernizaAlert ? 'Status: ALERTA MODERNIZA' : 'Status: Reunião RAC'),
+        status: state.allMissionsDone ? 'Status: Consolidação RAC 2026' : (state.modernizaAlert ? 'Status: 1º SEM — EFEITO DOMINÓ' : 'Status: RAC OETR 2026'),
         cls: state.allMissionsDone ? 'ok' : (state.modernizaAlert ? 'alert' : ''),
         obj: !state.racDone ? 'Objetivo: Conduzir a RAC' : (state.hasNotaTecnica ? 'Objetivo: Entrar na Sala da Assessoria ▶' : 'Objetivo: Gerar Nota Técnica na mesa'),
       },
       OVERWORLD: {
         loc: 'Local: Mapa de Salvador',
-        status: `Progresso: ${state.completedCount}/4 Indicadores`,
+        status: `Progresso: ${state.completedCount}/4 OETRs`,
         cls: state.allMissionsDone ? 'ok' : '',
         obj: state.allMissionsDone ? 'Objetivo: Volte ao Rio Vermelho (Nota Técnica!)' : `Objetivo: Selecione ${Maps.OVERWORLD_NODES.find(n => n.id === state.nextMissionId)?.name}`,
       },
       BOLANDEIRA: {
-        loc: 'Local: Bolandeira',
-        status: 'Status: CONTRATO BARCINO (Pós-2m DL)',
+        loc: 'Local: OETR-1 Bolandeira',
+        status: 'Status: CONSÓRCIO BOLANDEIRA (Pós-DL)',
         cls: state.completed.bolandeira ? 'ok' : 'alert',
-        obj: 'Indicador: Quantidade de Redes Lavadas',
+        obj: 'Indicador: Redes Lavadas (Meta 40 km)',
       },
       PIRAJA: {
-        loc: 'Local: Pirajá',
-        status: 'Status: CONTRATO HYDROSISTEM (Pós-2m DL)',
+        loc: 'Local: OETR-3 Pirajá',
+        status: 'Status: HYDROSSISTEM (Pós-DL)',
         cls: state.completed.piraja ? 'ok' : 'alert',
-        obj: 'Indicador: IVRE (Extravasamento de Redes)',
+        obj: 'Indicador: IVRE (Meta ≤ 4,80 OS/km)',
       },
       FEDERACAO: {
-        loc: 'Local: Federação',
-        status: 'Status: PÓS-MODERNIZA (Alta Demanda)',
+        loc: 'Local: OETR-2 Federação',
+        status: 'Status: CONSÓRCIO EL (Redes & Ramais)',
         cls: state.completed.federacao ? 'ok' : 'alert',
-        obj: 'Indicador: ISE (Redes e Ramais)',
+        obj: 'Indicador: ISE (Meta ≤ 6,36 OS/km)',
       },
       CABULA: {
-        loc: 'Local: Cabula',
-        status: 'Status: PÓS-MODERNIZA (Meta Rígida)',
+        loc: 'Local: OETR-4 Cabula',
+        status: 'Status: CONSÓRCIO EL (ProcessFlow)',
         cls: state.completed.cabula ? 'ok' : 'alert',
-        obj: 'Indicador: IRE (Tempo da SS)',
+        obj: 'Indicador: IRE (Meta ≤ 20,0 h/SS)',
       },
       ASSESSORIA: {
         loc: 'Local: Sala da Assessoria',
-        status: state.bossDefeated ? 'Status: APROVADA COM LOUVOR ✅' : 'BOSS FINAL: Chuva de Ajustes!',
+        status: state.bossDefeated ? 'Status: APROVADA COM LOUVOR ✅' : 'BOSS FINAL: Defesa da Nota Técnica!',
         cls: state.bossDefeated ? 'ok' : 'alert',
-        obj: 'Objetivo: Protocolar Nota Técnica com o Assessor',
+        obj: 'Objetivo: Protocolar Nota Técnica RAC 2026',
       },
       EPILOGUE: {
-        loc: 'Local: OETR — Fechamento do Ano',
+        loc: 'Local: RAC OETR 2026 — Balanço',
         status: 'Nota Técnica Validada ✅',
         cls: 'ok',
-        obj: 'Parabéns, Equipe OETR!',
+        obj: '247,8 km · IRE 17,8h · SRP Out 99,4%!',
       },
       CELEBRATION: {
         loc: 'Local: Orla do Rio Vermelho',
-        status: 'Festa de Encerramento OETR 🎉',
+        status: 'Encerramento RAC OETR 2026 🎉',
         cls: 'ok',
-        obj: 'Boas Festas, Time!',
+        obj: 'Parabéns às 4 OETRs!',
       },
     }[state.scene] || { loc: 'OETR', status: '', cls: '', obj: '' };
 

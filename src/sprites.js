@@ -82,11 +82,11 @@
   const bgImgs = {};
   const propImgs = {};
 
-  const ASSET_VER = '?v=supfed1';
-  const VERSIONED_ROLES = new Set(['gerente', 'federacao']);
+  const ASSET_VER = '?v=sups3';
+  const VERSIONED_ROLES = new Set(['gerente', 'bolandeira', 'federacao', 'cabula']);
   let assetsLoadedOnce = false;
 
-  // Mapa multi-role de spritesheets animados (HD / sequenciais / futuros idle_hd)
+  // Mapa multi-role de spritesheets animados (HD / sequenciais: idle, running, celebrate)
   const ROLE_ANIM_SHEETS = {
     gerente: {
       running: {
@@ -109,7 +109,42 @@
         zeroCelebJump: true,
       },
     },
+    bolandeira: {
+      idle: {
+        src: `assets/spritesheets/supervisor_bolandeira_idle_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_bolandeira_idle_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 0.93,
+        footRatio: 536 / 576,
+        zeroCelebJump: false,
+      },
+      celebrate: {
+        src: `assets/spritesheets/supervisor_bolandeira_comemorando_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_bolandeira_comemorando_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 0.9449,
+        footRatio: 566 / 576,
+        zeroCelebJump: true,
+      },
+    },
     federacao: {
+      idle: {
+        src: `assets/spritesheets/supervisor_federacao_idle_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_federacao_idle_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 0.92,
+        footRatio: 537 / 576,
+        zeroCelebJump: false,
+      },
       celebrate: {
         src: `assets/spritesheets/supervisor_federacao_comemorando_sheet_hd.png${ASSET_VER}`,
         fallbackSrc: `assets/spritesheets/supervisor_federacao_comemorando_sheet_512x384.png${ASSET_VER}`,
@@ -119,6 +154,30 @@
         fps: 7.5,
         animScale: 1.0938,
         footRatio: 613 / 672,
+        zeroCelebJump: true,
+      },
+    },
+    cabula: {
+      idle: {
+        src: `assets/spritesheets/supervisor_cabula_idle_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_cabula_idle_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 0.9467,
+        footRatio: 525 / 576,
+        zeroCelebJump: false,
+      },
+      celebrate: {
+        src: `assets/spritesheets/supervisor_cabula_comemorando_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_cabula_comemorando_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 7.5,
+        animScale: 0.9524,
+        footRatio: 534 / 576,
         zeroCelebJump: true,
       },
     },
@@ -171,7 +230,12 @@
   loadAll();
 
   function getRoleAnimSpec(role, mode) {
-    return (ROLE_ANIM_SHEETS[role] && ROLE_ANIM_SHEETS[role][mode]) || null;
+    const modes = ROLE_ANIM_SHEETS[role];
+    if (!modes) return null;
+    if (modes[mode]) return modes[mode];
+    if (mode === 'idle_hd' && modes.idle) return modes.idle;
+    if (mode === 'idle' && modes.idle_hd) return modes.idle_hd;
+    return null;
   }
 
   function resolveRoleAnim(role, opts = {}, frame = 0, dir = 'down') {
@@ -179,13 +243,16 @@
     const roleSpecs = ROLE_ANIM_SHEETS[role];
     if (!roleImgs || !roleSpecs) return null;
 
+    const idleKey = roleSpecs.idle ? 'idle' : (roleSpecs.idle_hd ? 'idle_hd' : null);
     let mode = null;
     if (opts.celebrate && roleSpecs.celebrate) {
       mode = 'celebrate';
+    } else if (opts.celebrate && !roleSpecs.celebrate && frame === 0 && dir === 'down' && idleKey) {
+      mode = idleKey;
     } else if (opts.running && frame > 0 && roleSpecs.running) {
       mode = 'running';
-    } else if (!opts.celebrate && frame === 0 && dir === 'down' && roleSpecs.idle_hd) {
-      mode = 'idle_hd';
+    } else if (!opts.celebrate && frame === 0 && dir === 'down' && idleKey) {
+      mode = idleKey;
     }
     if (!mode || !roleImgs[mode]) return null;
 
@@ -256,12 +323,12 @@
       bgTop: '#0369a1', bgBot: '#082f49', ring: '#38bdf8',
     },
     bolandeira: {
-      skin: '#c9885e', skinHi: '#df9f76', skinShade: '#9e623d',
-      hair: '#1c1917', hairMid: '#332e2b', hairHi: '#57534e', hairStyle: 'short',
-      outfit: '#ea580c', outfitHi: '#fb923c', outfitDark: '#9a3412',
-      shirt: '#0284c7', accent: '#fef08a', pants: '#1e3a5f', shoe: '#1c1917',
-      glasses: false, hat: 'helmet_yellow',
-      bgTop: '#c2410c', bgBot: '#431407', ring: '#fb923c',
+      skin: '#c48358', skinHi: '#dc9d72', skinShade: '#9a5f3b',
+      hair: '#94a3b8', hairMid: '#cbd5e1', hairHi: '#e2e8f0', hairStyle: 'short',
+      outfit: '#476b99', outfitHi: '#e2e8f0', outfitDark: '#2c486e',
+      shirt: '#f8fafc', accent: '#1d4ed8', pants: '#1e3a5f', shoe: '#f8fafc',
+      glasses: true, beard: true, plaid: true, hat: null,
+      bgTop: '#1d4ed8', bgBot: '#0f294a', ring: '#60a5fa',
     },
     piraja: {
       skin: '#e2ab80', skinHi: '#f4c7a0', skinShade: '#ba8259',
@@ -280,12 +347,12 @@
       bgTop: '#1d4ed8', bgBot: '#172554', ring: '#60a5fa',
     },
     cabula: {
-      skin: '#ebb88f', skinHi: '#fad0ae', skinShade: '#c48e65',
-      hair: '#3b2416', hairMid: '#593722', hairHi: '#855334', hairStyle: 'spiky',
-      outfit: '#4f46e5', outfitHi: '#818cf8', outfitDark: '#312e81',
-      shirt: '#e0e7ff', accent: '#facc15', pants: '#1e293b', shoe: '#0f172a',
-      glasses: false, hat: null,
-      bgTop: '#4338ca', bgBot: '#1e1b4b', ring: '#818cf8',
+      skin: '#c6875c', skinHi: '#de9f74', skinShade: '#9c623d',
+      hair: '#64748b', hairMid: '#94a3b8', hairHi: '#cbd5e1', hairStyle: 'bald',
+      outfit: '#6b705c', outfitHi: '#8a9078', outfitDark: '#4a4e3f',
+      shirt: '#585d4b', accent: '#2563eb', pants: '#1e293b', shoe: '#f8fafc',
+      glasses: true, beard: true, smartwatch: true, hat: null,
+      bgTop: '#365314', bgBot: '#1a2e05', ring: '#84cc16',
     },
     assessor: {
       skin: '#f3ccb0', skinHi: '#fde2cc', skinShade: '#d49f7d',
@@ -370,9 +437,11 @@
     const OL = '#0f172a'; // Outline 16-bit nítido
 
     // Se temos o Spritesheet carregado:
-    // - `ROLE_ANIM_SHEETS` (multi-role): suporta sheets HD/sequenciais por role (`celebrate`, `running`, futuro `idle_hd`)
+    // - `ROLE_ANIM_SHEETS` (multi-role): suporta sheets HD/sequenciais por role (`idle` / `idle_hd`, `running`, `celebrate`)
     //   - `gerente`: `marilia_parado_comemorando_sheet_hd.png` (8x4 = 3072x2304), `marilia_correndo_sheet_hd.png` (8x4 = 1536x1152)
-    //   - `federacao`: `supervisor_federacao_comemorando_sheet_hd.png` (8x4 = 3584x2688, células 448x672, fallback 512x384)
+    //   - `bolandeira`: `supervisor_bolandeira_idle_sheet_hd.png` (3072x2304) e `supervisor_bolandeira_comemorando_sheet_hd.png` (3072x2304), ambos com fallback 512x384
+    //   - `federacao`: `supervisor_federacao_idle_sheet_hd.png` (3072x2304) e `supervisor_federacao_comemorando_sheet_hd.png` (3584x2688), ambos com fallback 512x384
+    //   - `cabula`: `supervisor_cabula_idle_sheet_hd.png` (3072x2304) e `supervisor_cabula_comemorando_sheet_hd.png` (3072x2304), ambos com fallback 512x384
     // - `gerente_sheet.png` (8x7 = 1280x1680, células 160x240): Rows 0..3 Walk (8 quadros), Rows 4..6 Marília Parado Idle (24 quadros)
     // - Demais personagens (8x4 = 512x384, células 64x96): Col 0 Idle, Cols 1..6 Walk 6 quadros, Col 7 Celebrate!
     const resolvedAnim = resolveRoleAnim(role, opts, frame, dir);
@@ -456,7 +525,7 @@
       const isEightFrameWalk = role === 'gerente' && (animMode === 'running' || (maxRows >= 7 && frame > 0));
       const isPeakStep = isEightFrameWalk ? (col === 2 || col === 6) : (col === 3 || col === 6);
       const isContactStep = isEightFrameWalk ? (col === 0 || col === 4) : (col === 1 || col === 4);
-      const strideShadow = isPeakStep ? 0.88 : (isContactStep ? 1.08 : 1.0);
+      const strideShadow = isMoving ? (isPeakStep ? 0.88 : (isContactStep ? 1.08 : 1.0)) : 1.0;
       const shScale = Math.max(0.65, (1 - celebJump * 0.035) * strideShadow);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
       ctx.beginPath();
@@ -634,6 +703,12 @@
     rr(ctx, -12.5, -12 + armLOff + idleBreath * 0.5, 4, 4, 2, s.skin, OL, 1.4);
     rr(ctx, 8, -21 + armROff + idleBreath * 0.5, 5, 11, 2.5, s.outfitDark, OL, 1.8);
     rr(ctx, 8.5, -12 + armROff + idleBreath * 0.5, 4, 4, 2, s.skin, OL, 1.4);
+    if (s.smartwatch) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(8.5, -13.2 + armROff + idleBreath * 0.5, 4, 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(9.5, -12.9 + armROff + idleBreath * 0.5, 2, 1.4);
+    }
 
     // ---- TRONCO / UNIFORME ----
     ctx.save();
@@ -655,13 +730,22 @@
         ctx.fill();
         ctx.fillStyle = s.accent;
         ctx.fillRect(-1.3, -21.5, 2.6, 9);
-      } else if (role === 'bolandeira' || role === 'barcino') {
+      } else if (role === 'barcino') {
         // Faixas refletivas de alta visibilidade
         ctx.fillStyle = s.accent;
         ctx.fillRect(-8.5, -15, 17, 2.5);
         ctx.fillRect(-5.5, -21.5, 2.4, 11);
         ctx.fillRect(3.1, -21.5, 2.4, 11);
       } else {
+        if (s.plaid) {
+          // Estampa xadrez azul/branca discreta
+          ctx.fillStyle = s.outfitHi;
+          ctx.fillRect(-7.5, -19.5, 15, 1.6);
+          ctx.fillRect(-7.5, -15.5, 15, 1.6);
+          ctx.fillRect(-5.5, -21.5, 1.8, 10.5);
+          ctx.fillRect(0.2, -21.5, 1.8, 10.5);
+          ctx.fillRect(5.2, -21.5, 1.8, 10.5);
+        }
         // Camisa interna + crachá Embasa azul
         ctx.fillStyle = s.shirt;
         ctx.beginPath();
@@ -725,37 +809,54 @@
     ctx.fillRect(8.5, -31, 2, 4);
 
     if (dir === 'up') {
-      // Costas da cabeça totalmente cobertas por cabelo sombreado
-      rr(ctx, -10, -40.5, 20, 17, 6.5, s.hair, OL, 2);
-      ctx.fillStyle = s.hairMid;
-      ctx.fillRect(-7, -37.5, 14, 4);
-      ctx.fillStyle = s.hairHi;
-      ctx.fillRect(-4, -36.5, 7, 2);
+      if (s.hairStyle === 'bald') {
+        rr(ctx, -10, -40, 20, 16.5, 6.5, s.skin, OL, 2);
+        ctx.fillStyle = s.skinHi;
+        ctx.fillRect(-4.5, -37.5, 6, 2.2);
+        ctx.fillStyle = s.hair;
+        ctx.fillRect(-9.5, -29.5, 19, 3.5);
+      } else {
+        // Costas da cabeça totalmente cobertas por cabelo sombreado
+        rr(ctx, -10, -40.5, 20, 17, 6.5, s.hair, OL, 2);
+        ctx.fillStyle = s.hairMid;
+        ctx.fillRect(-7, -37.5, 14, 4);
+        ctx.fillStyle = s.hairHi;
+        ctx.fillRect(-4, -36.5, 7, 2);
+      }
     } else {
-      // Franja / topo do cabelo
-      ctx.fillStyle = s.hair;
-      ctx.beginPath();
-      ctx.roundRect(-10.5, -41.5, 21, 8.5, [7, 7, 3, 3]);
-      ctx.fill();
-      ctx.strokeStyle = OL; ctx.lineWidth = 1.8; ctx.stroke();
-
-      if (s.hairStyle === 'spiky') {
+      if (s.hairStyle === 'bald') {
+        // Careca com brilho discreto na testa e têmporas grisalhas
+        ctx.fillStyle = s.skinHi;
+        ctx.fillRect(-4.5, -38.2, 5.5, 2.2);
+        ctx.fillStyle = s.hair;
+        ctx.fillRect(-9.8, -33.5, 2.2, 4.5);
+        ctx.fillRect(7.6, -33.5, 2.2, 4.5);
+      } else {
+        // Franja / topo do cabelo
         ctx.fillStyle = s.hair;
         ctx.beginPath();
-        ctx.moveTo(-7, -40); ctx.lineTo(-4, -46); ctx.lineTo(0, -41);
-        ctx.lineTo(3, -46.5); ctx.lineTo(6, -40); ctx.lineTo(9, -44); ctx.lineTo(10, -39);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-      } else if (s.hairStyle === 'long') {
-        // Mechas laterais emoldurando o rosto
-        ctx.fillStyle = s.hair;
-        ctx.fillRect(-10.5, -36, 3.2, 14);
-        ctx.fillRect(7.3, -36, 3.2, 14);
+        ctx.roundRect(-10.5, -41.5, 21, 8.5, [7, 7, 3, 3]);
+        ctx.fill();
+        ctx.strokeStyle = OL; ctx.lineWidth = 1.8; ctx.stroke();
+
+        if (s.hairStyle === 'spiky') {
+          ctx.fillStyle = s.hair;
+          ctx.beginPath();
+          ctx.moveTo(-7, -40); ctx.lineTo(-4, -46); ctx.lineTo(0, -41);
+          ctx.lineTo(3, -46.5); ctx.lineTo(6, -40); ctx.lineTo(9, -44); ctx.lineTo(10, -39);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (s.hairStyle === 'long') {
+          // Mechas laterais emoldurando o rosto
+          ctx.fillStyle = s.hair;
+          ctx.fillRect(-10.5, -36, 3.2, 14);
+          ctx.fillRect(7.3, -36, 3.2, 14);
+        }
+        // Brilho de cabelo estilo anime/16-bit
+        ctx.fillStyle = s.hairHi;
+        ctx.fillRect(-5.5, -39.2, 5, 2);
+        ctx.fillRect(1.5, -39.2, 3, 2);
       }
-      // Brilho de cabelo estilo anime/16-bit
-      ctx.fillStyle = s.hairHi;
-      ctx.fillRect(-5.5, -39.2, 5, 2);
-      ctx.fillRect(1.5, -39.2, 3, 2);
 
       // Olhos expressivos com brilho branco + rubor suave
       const ex = dir === 'left' ? -2.2 : dir === 'right' ? 2.2 : 0;
@@ -935,12 +1036,18 @@
       ctx.fillStyle = s.shirt;
       ctx.beginPath(); ctx.moveTo(35, 66); ctx.lineTo(61, 66); ctx.lineTo(48, 96); ctx.closePath(); ctx.fill();
       rr(ctx, 44, 68, 8, 28, 2, s.accent, OL, 1.5);
-    } else if (role === 'bolandeira' || role === 'barcino') {
+    } else if (role === 'barcino') {
       ctx.fillStyle = s.accent;
       ctx.fillRect(25, 68, 8, 28);
       ctx.fillRect(63, 68, 8, 28);
       ctx.fillRect(16, 82, 64, 7);
     } else {
+      if (s.plaid) {
+        ctx.fillStyle = s.outfitHi;
+        for (let px = 22; px <= 70; px += 12) ctx.fillRect(px, 68, 5, 28);
+        ctx.fillRect(16, 76, 64, 4);
+        ctx.fillRect(16, 88, 64, 4);
+      }
       ctx.fillStyle = s.shirt;
       ctx.beginPath(); ctx.moveTo(36, 66); ctx.lineTo(60, 66); ctx.lineTo(48, 92); ctx.closePath(); ctx.fill();
       // Crachá
@@ -978,28 +1085,36 @@
     ctx.beginPath(); ctx.ellipse(33, 46, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(63, 46, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Cabelo frontal / franja
-    ctx.fillStyle = s.hair;
-    ctx.beginPath();
-    ctx.roundRect(22, 14, 52, 19, [18, 18, 8, 8]);
-    ctx.fill();
-    ctx.strokeStyle = OL; ctx.lineWidth = 2.8; ctx.stroke();
-
-    if (s.hairStyle === 'long') {
-      rr(ctx, 20, 26, 9, 34, 4, s.hair, OL, 2);
-      rr(ctx, 67, 26, 9, 34, 4, s.hair, OL, 2);
-    } else if (s.hairStyle === 'spiky') {
+    // Cabelo frontal / franja (ou careca com têmporas grisalhas)
+    if (s.hairStyle === 'bald') {
+      ctx.fillStyle = s.skinHi;
+      ctx.beginPath(); ctx.ellipse(42, 24, 7, 3.5, -0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = s.hair;
+      ctx.fillRect(24, 30, 4, 10);
+      ctx.fillRect(68, 30, 4, 10);
+    } else {
       ctx.fillStyle = s.hair;
       ctx.beginPath();
-      ctx.moveTo(26, 20); ctx.lineTo(34, 5); ctx.lineTo(43, 17);
-      ctx.lineTo(52, 4); ctx.lineTo(60, 17); ctx.lineTo(69, 9); ctx.lineTo(72, 22);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
+      ctx.roundRect(22, 14, 52, 19, [18, 18, 8, 8]);
+      ctx.fill();
+      ctx.strokeStyle = OL; ctx.lineWidth = 2.8; ctx.stroke();
+
+      if (s.hairStyle === 'long') {
+        rr(ctx, 20, 26, 9, 34, 4, s.hair, OL, 2);
+        rr(ctx, 67, 26, 9, 34, 4, s.hair, OL, 2);
+      } else if (s.hairStyle === 'spiky') {
+        ctx.fillStyle = s.hair;
+        ctx.beginPath();
+        ctx.moveTo(26, 20); ctx.lineTo(34, 5); ctx.lineTo(43, 17);
+        ctx.lineTo(52, 4); ctx.lineTo(60, 17); ctx.lineTo(69, 9); ctx.lineTo(72, 22);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Faixa de brilho do cabelo
+      ctx.fillStyle = s.hairHi;
+      rr(ctx, 32, 19, 14, 4, 2, s.hairHi);
+      rr(ctx, 52, 19, 10, 4, 2, s.hairHi);
     }
-    // Faixa de brilho do cabelo
-    ctx.fillStyle = s.hairHi;
-    rr(ctx, 32, 19, 14, 4, 2, s.hairHi);
-    rr(ctx, 52, 19, 10, 4, 2, s.hairHi);
 
     // Capacete / boné
     if (s.hat === 'helmet_yellow' || s.hat === 'helmet_blue') {

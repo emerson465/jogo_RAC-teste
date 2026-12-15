@@ -12,7 +12,7 @@ _oetrRoot.OETR = _oetrRoot.OETR || {};
 _oetrRoot.OETR.CONFIG = {
   // Título e subtítulo da tela inicial
   gameTitle: 'OETR: MISSÃO MODERNIZA',
-  gameSubtitle: 'Um ano de redes, ramais, metas imbatíveis... e alguns ajustes.',
+  gameSubtitle: 'Um ano de redes, ramais, virada pós-DL... e 247,8 km de história!',
 
   // Nomes exibidos nas caixas de diálogo (mantenha por cargo ou insira nomes reais)
   characters: {
@@ -22,35 +22,34 @@ _oetrRoot.OETR.CONFIG = {
     federacao:  { name: 'Supervisor Federação',   short: 'Federação' },
     cabula:     { name: 'Supervisor Cabula',      short: 'Cabula' },
     assessor:   { name: 'Assessor',               short: 'Assessor' },
-    sistema:    { name: 'SISTEMA MODERNIZA',      short: 'Sistema' },
+    sistema:    { name: 'PAINEL OETR — 1º SEM',   short: 'Painel' },
   },
 
-  // Resultados reais das metas do ano (aparecem nos pop-ups e na Nota Técnica final)
-  // Substitua os textos entre colchetes pelos números oficiais antes da apresentação!
+  // Resultados reais das metas do ano (RAC OETR 2026 — v9)
   results: {
     bolandeira: {
-      indicator: 'Quantidade de Redes Lavadas',
-      company: 'Barcino',
-      summary: 'Meta superada com a Barcino!', // Ex.: '148 km lavados (Meta: 120 km)'
-      shortTag: 'Lavagem',
+      indicator: 'Redes Lavadas',
+      company: 'Consórcio Bolandeira',
+      summary: '72,92 km lavados até out/26 (182,3% da meta de 40 km); IRE caiu de 51,8h para 23,6 h/SS!',
+      shortTag: 'Cons. Bolandeira · Lavagem',
     },
     piraja: {
-      indicator: 'IVRE',
-      company: 'Hydrosistem',
-      summary: 'Fluxo estabilizado — Meta batida!', // Ex.: 'IVRE 0,82 (Meta: ≤ 1,00)'
-      shortTag: 'IVRE',
+      indicator: 'IVRE (Rede Pública)',
+      company: 'Hydrossistem',
+      summary: 'IVRE 4,86 OS/km nov/26 (meta 4,80), 93,96 km lavados (234,9%) e IDG IQSE 97,24%!',
+      shortTag: 'Hydrossistem · IVRE',
     },
     federacao: {
-      indicator: 'ISE',
-      company: 'Redes & Ramais',
-      summary: 'Redes e Ramais no alvo — Meta no verde!', // Ex.: 'ISE 0,91 (Meta: ≤ 1,00)'
-      shortTag: 'ISE',
+      indicator: 'ISE (Redes & Ramais)',
+      company: 'Consórcio EL',
+      summary: 'ISE 6,74 OS/km nov/26 (meta 6,36; pressão de ramais), SRP 96,1%, IRE 13,6h e 48,99 km!',
+      shortTag: 'Cons. EL · ISE',
     },
     cabula: {
-      indicator: 'IRE',
-      company: 'Agilidade da SS',
-      summary: 'Tempo médio de SS abaixo da meta!', // Ex.: 'Tempo médio: 4,2h (Meta: ≤ 6,0h)'
-      shortTag: 'IRE',
+      indicator: 'IRE (Agilidade SS)',
+      company: 'Consórcio EL',
+      summary: 'Líder: IRE 7,7 h/SS (-61,7% vs. meta 20h), SRP 99,2%, Case Ribeira e Grade de PVC!',
+      shortTag: 'Cons. EL · IRE',
     },
   },
 
@@ -69,9 +68,9 @@ _oetrRoot.OETR.CONFIG = {
   },
 
   // Frase de encerramento nos créditos finais
-  closingQuote: 'O Moderniza mudou o mapa. Nós aprendemos a jogar o novo jogo.',
-  closingThanks: 'Obrigado a cada pessoa da OETR que fez esse ano acontecer — na rede, no ramal, na supervisão e na gestão.',
-  closingFooter: 'FIM DE JOGO — BOAS FESTAS!',
+  closingQuote: 'Saímos da DL, viramos o jogo em campo e transformamos pressão em resultado rastreável!',
+  closingThanks: 'RAC OETR 2026 — Gerência de Redes e Ramais (Embasa). ProcessFlow · 139 processos · SLA 82% — obrigado a cada pessoa na rede, no ramal e na gestão!',
+  closingFooter: 'RAC OETR 2026 — EMBASA • PROCESSFLOW SLA 82%',
 };
 
 if (typeof module === 'object' && module.exports) {

@@ -372,7 +372,7 @@ window.OETR.Maps = (function () {
     ctx.fillRect(winX, y + 43, winW, 1.5);
 
     // Toldo listrado para comércios ou fachada indicada
-    const isShop = awningColor || (label && /MERCADINHO|PADARIA|FARMÁCIA|BARCINO|COMÉRCIO/i.test(label));
+    const isShop = awningColor || (label && /MERCADINHO|PADARIA|FARMÁCIA|BOLANDEIRA|COMÉRCIO/i.test(label));
     if (isShop) {
       const awStripe = awningColor || roofColor || '#dc2626';
       const awY = y + 21;
@@ -543,12 +543,12 @@ window.OETR.Maps = (function () {
       ctx.fillStyle = flash ? '#991b1b' : '#7c2d12';
       ctx.fillRect(213, 13, 194, 50);
       ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 11px monospace';
+      ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('⚠ PROJETO MODERNIZA', 310, 33);
+      ctx.fillText('⚠ 1º SEM: EFEITO DOMINÓ', 310, 33);
       ctx.fillStyle = '#fed7aa';
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText('NOVAS METAS APLICADAS!', 310, 50);
+      ctx.font = 'bold 8.5px monospace';
+      ctx.fillText('DL + TRANSIÇÃO → VIRADA!', 310, 50);
     } else {
       ctx.fillStyle = '#052e16';
       ctx.fillRect(213, 13, 194, 50);
@@ -562,9 +562,9 @@ window.OETR.Maps = (function () {
       ctx.fillStyle = '#dcfce7';
       ctx.font = 'bold 9px monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(isFinal ? 'OETR 4/4' : 'PAINEL RAC', 350, 29);
+      ctx.fillText(isFinal ? 'OETR 2026' : 'PAINEL RAC', 350, 29);
       ctx.fillStyle = '#4ade80';
-      ctx.fillText(isFinal ? 'NO VERDE!' : 'NO EIXO', 350, 44);
+      ctx.fillText(isFinal ? '247,8 km!' : 'RAC 2026', 350, 44);
     }
 
     // Quadro Branco na parede
@@ -575,7 +575,7 @@ window.OETR.Maps = (function () {
     ctx.fillStyle = isAlert && !isFinal ? '#dc2626' : '#0284c7';
     ctx.font = 'bold 9px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(isAlert && !isFinal ? 'METAS: CHEFE!' : 'METAS OETR', 497, 27);
+    ctx.fillText(isAlert && !isFinal ? '1º SEM: DL!' : (isFinal ? 'RAC 2026 OK' : 'METAS OETR'), 497, 27);
     ctx.fillStyle = '#334155';
     ctx.fillRect(450, 35, 92, 3);
     ctx.fillRect(450, 43, 68, 3);
@@ -696,10 +696,10 @@ window.OETR.Maps = (function () {
   // ==================== 2) OVERWORLD — MAPA ILUSTRADO DE SALVADOR ====================
   const OVERWORLD_NODES = [
     { id: 'rio_vermelho', name: 'Rio Vermelho', x: 475, y: 266, tag: 'Base RAC / Assessoria', icon: '🌊' },
-    { id: 'bolandeira',   name: 'Bolandeira',   x: 695, y: 150, tag: 'Missão 1 • Barcino • Lavagens', icon: '💧' },
-    { id: 'piraja',       name: 'Pirajá',       x: 560, y: 84,  tag: 'Missão 2 • Hydrosistem • IVRE', icon: '🔧' },
-    { id: 'federacao',    name: 'Federação',    x: 356, y: 276, tag: 'Missão 3 • Redes & Ramais • ISE', icon: '🏘️' },
-    { id: 'cabula',       name: 'Cabula',       x: 458, y: 174, tag: 'Missão 4 • Linha SS • IRE', icon: '⏱️' },
+    { id: 'bolandeira',   name: 'Bolandeira',   x: 695, y: 150, tag: 'Missão 1 • Cons. Bolandeira • Lavagens', icon: '💧' },
+    { id: 'piraja',       name: 'Pirajá',       x: 560, y: 84,  tag: 'Missão 2 • Hydrossistem • IVRE', icon: '🔧' },
+    { id: 'federacao',    name: 'Federação',    x: 356, y: 276, tag: 'Missão 3 • Consórcio EL • ISE', icon: '🏘️' },
+    { id: 'cabula',       name: 'Cabula',       x: 458, y: 174, tag: 'Missão 4 • Consórcio EL • IRE', icon: '⏱️' },
   ];
 
   function drawOverworld(ctx, state, t, selectedId, opts = {}) {
@@ -822,7 +822,7 @@ window.OETR.Maps = (function () {
     }
   }
 
-  // ==================== 3) BOLANDEIRA — BARCINO / HIDROJATO ====================
+  // ==================== 3) BOLANDEIRA — CONSÓRCIO BOLANDEIRA / HIDROJATO ====================
   function drawBolandeira(ctx, state, t, mgState) {
     // Calçadas em pavimento 16-bit real (lajotas de concreto)
     ctx.fillStyle = getPattern('sidewalk', ctx);
@@ -832,7 +832,7 @@ window.OETR.Maps = (function () {
     drawBahianHouse(ctx, 18,  8, 120, 82, '#fbbf24', '#b45309', 'MERCADINHO', '#dc2626');
     drawBahianHouse(ctx, 150, 8, 124, 82, '#38bdf8', '#0369a1', 'PADARIA', '#0284c7');
     drawBahianHouse(ctx, 286, 8, 134, 82, '#fb7185', '#9f1239', 'FARMÁCIA', '#e11d48');
-    drawBahianHouse(ctx, 434, 8, 146, 82, '#34d399', '#065f46', 'APOIO BARCINO', '#059669');
+    drawBahianHouse(ctx, 434, 8, 146, 82, '#34d399', '#065f46', 'CONS. BOLANDEIRA', '#059669');
     drawBahianHouse(ctx, 594, 8, 188, 82, '#c084fc', '#6b21a8', 'COMÉRCIO LOCAL', '#7c3aed');
 
     // Ruas asfaltadas + meio-fio 3D e bocas de lobo nas sarjetas
@@ -919,7 +919,7 @@ window.OETR.Maps = (function () {
       ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 4.2, cy - 5, 8.4, 3);
     });
 
-    // Caminhão Hidrojato da Barcino
+    // Caminhão Hidrojato do Consórcio Bolandeira
     window.OETR.Sprites.drawTruck(ctx, 118, 372, 'barcino', t, 1);
 
     // 5 PVs da Bolandeira
@@ -935,7 +935,7 @@ window.OETR.Maps = (function () {
     });
   }
 
-  // ==================== 4) PIRAJÁ — LADEIRAS / HYDROSISTEM ====================
+  // ==================== 4) PIRAJÁ — LADEIRAS / HYDROSSISTEM ====================
   function drawPiraja(ctx, state, t) {
     const done = state.completed.piraja;
 
@@ -1051,7 +1051,7 @@ window.OETR.Maps = (function () {
       ctx.fillText('⚠ EXTRAVASAMENTO', 655, 389);
     }
 
-    // Painel Tático da Rede (Hydrosistem) com LEDs e eletroduto
+    // Painel Tático da Rede (Hydrossistem) com LEDs e eletroduto
     ctx.fillStyle = '#334155';
     ctx.fillRect(626, 174, 8, 22);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
@@ -1062,7 +1062,7 @@ window.OETR.Maps = (function () {
     ctx.fillStyle = '#67e8f9';
     ctx.font = '800 9px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('PAINEL REDE', 630, 136);
+    ctx.fillText('HYDROSSISTEM', 630, 136);
     ctx.fillStyle = done ? '#4ade80' : '#fde047';
     ctx.fillText(done ? 'IVRE: OK ✓' : 'GIRA-CANOS', 630, 152);
     // LEDs piscando
@@ -1149,7 +1149,7 @@ window.OETR.Maps = (function () {
     ctx.fillStyle = '#7dd3fc';
     ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('BASE OPERACIONAL — FEDERAÇÃO', 165, 358);
+    ctx.fillText('BASE CONSÓRCIO EL — FEDERAÇÃO', 165, 358);
 
     window.OETR.Sprites.drawTruck(ctx, 88, 402, 'rede', t, 1);
     window.OETR.Sprites.drawTruck(ctx, 232, 402, 'ramal', t, 1);
@@ -1234,7 +1234,7 @@ window.OETR.Maps = (function () {
     ctx.fillStyle = '#14532d';
     ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CABULA — ÁREA OPERACIONAL', 136, 336);
+    ctx.fillText('CABULA — CONSÓRCIO EL', 136, 336);
 
     // Prédio moderno espelhado do Cabula à direita com cobertura e reflexos
     ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
