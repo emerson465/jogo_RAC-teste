@@ -1560,9 +1560,21 @@ html, body {
     left: 8px;
     right: 8px;
     bottom: 8px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     gap: 8px;
     z-index: 24;
+  }
+
+  #overworld-bar .ow-info {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  #overworld-bar .rpg-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 12px;
   }
 
   #federacao-controls,

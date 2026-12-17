@@ -81,7 +81,7 @@
     if (isPortrait) {
       let targetViewW;
       if (sceneKind === 'overworld') {
-        targetViewW = 470;
+        targetViewW = 760;
       } else if (sceneKind === 'celebration') {
         targetViewW = 640;
       } else {
@@ -129,8 +129,8 @@
       if (layout.isPortrait) {
         const x = layout.viewW >= WORLD_W
           ? (WORLD_W - layout.viewW) / 2
-          : clamp(525 - layout.viewW / 2, 0, WORLD_W - layout.viewW);
-        const y = -Math.max(0, (layout.viewH - WORLD_H) * 0.28);
+          : clamp(WORLD_W / 2 - layout.viewW / 2, 0, WORLD_W - layout.viewW);
+        const y = -Math.max(0, (layout.viewH - WORLD_H) * 0.24);
         return { x, y };
       }
       const x = layout.viewW > WORLD_W

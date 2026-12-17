@@ -168,7 +168,7 @@
   const MISSION_ORDER = ['bolandeira', 'piraja', 'federacao', 'cabula'];
 
   function getCharShort(id, fallback) {
-    const c = CONFIG && CONFIG.characters && CONFIG.characters[id];
+    const c = typeof CONFIG !== 'undefined' && CONFIG && CONFIG.characters && CONFIG.characters[id];
     return (c && c.short) || fallback || id;
   }
 
@@ -1462,21 +1462,47 @@
   }
 
   // ==================== OVERWORLD (MAPA DE SALVADOR) ====================
+  function getResultSummarySafe(id) {
+    const results = typeof CONFIG !== 'undefined' && CONFIG && CONFIG.results;
+    return (results && results[id] && results[id].summary) ? results[id].summary : '';
+  }
+
   function selectOverworldNode(nodeId) {
     state.overworldSelected = nodeId;
     const node = Maps.OVERWORLD_NODES.find(n => n.id === nodeId);
     if (!node) return;
-    el.owName.textContent = `${node.icon} ${node.name}`;
+    const mariliaName = getCharShort('gerente', 'Marília');
+    const rafaelName = getCharShort('rafael', 'Rafael');
+    const unitFallback = {
+      bolandeira: { unit: 'OETR-1 · UMB', company: 'Consórcio Bolandeira', supFallback: 'Bolandeira' },
+      piraja:     { unit: 'OETR-3 · UMJ', company: 'Hydrossistem',         supFallback: 'Pirajá' },
+      federacao:  { unit: 'OETR-2 · UMF', company: 'Consórcio EL',         supFallback: 'Federação' },
+      cabula:     { unit: 'OETR-4 · UML', company: 'Consórcio EL',         supFallback: 'Cabula' },
+    };
+
     if (nodeId === 'rio_vermelho') {
+      el.owName.textContent = `${node.icon} ${node.name} — Base da Gerência`;
       el.owDesc.textContent = state.allMissionsDone
-        ? Dialogues.overworldBarks.rio_vermelho_ready
-        : Dialogues.overworldBarks.rio_vermelho_locked;
-      el.btnEnterReg.textContent = state.allMissionsDone ? 'FECHAR NOTA TÉCNICA ▶' : 'BLOQUEADO (4/4)';
+        ? `Sala da RAC & Assessoria (4/4 OETRs) · Feche a Nota Técnica com ${mariliaName} e ${rafaelName} antes da Assessoria!`
+        : `Sala da RAC & Assessoria (${state.completedCount}/4 OETRs) · Fechamento da Nota Técnica com ${mariliaName} e ${rafaelName} antes da Assessoria.`;
+      el.btnEnterReg.textContent = state.allMissionsDone ? 'FECHAR NOTA TÉCNICA ▶' : `BLOQUEADO (${state.completedCount}/4)`;
     } else {
-      el.owDesc.textContent = Dialogues.overworldBarks[nodeId];
-      const done = state.completed[nodeId];
+      const meta = unitFallback[nodeId] || { unit: node.unit || '', company: node.company || '', supFallback: node.name };
+      const supShort = getCharShort(nodeId, meta.supFallback);
+      const supTag = supShort.toLowerCase() === meta.supFallback.toLowerCase()
+        ? `Sup. ${supShort}`
+        : `${supShort} (Sup.)`;
+      const done = !!state.completed[nodeId];
       const isNext = nodeId === state.nextMissionId;
+      const summary = done ? getResultSummarySafe(nodeId) : '';
+      el.owName.textContent = `${node.icon} ${node.name} · ${meta.unit} · ${supTag}`;
+      el.owDesc.textContent = done && summary
+        ? `✅ ${meta.company} — ${summary}`
+        : Dialogues.overworldBarks[nodeId];
       el.btnEnterReg.textContent = done ? 'VISITAR BAIRRO ✅' : (isNext ? 'INICIAR MISSÃO ▶' : 'SEGUIR ROTEIRO');
+    }
+    if (state.scene === 'OVERWORLD') {
+      updateHUD();
     }
   }
 
@@ -1721,12 +1747,28 @@
         cls: state.allMissionsDone ? 'ok' : (state.modernizaAlert ? 'alert' : ''),
         obj: !state.racDone ? 'Objetivo: Conduzir a RAC' : (state.hasNotaTecnica ? 'Objetivo: Entrar na Sala da Assessoria ▶' : 'Objetivo: Gerar Nota Técnica na mesa'),
       },
-      OVERWORLD: {
-        loc: 'Local: Mapa de Salvador',
-        status: `Progresso: ${state.completedCount}/4 OETRs`,
-        cls: state.allMissionsDone ? 'ok' : '',
-        obj: state.allMissionsDone ? 'Objetivo: Volte ao Rio Vermelho (Nota Técnica!)' : `Objetivo: Selecione ${Maps.OVERWORLD_NODES.find(n => n.id === state.nextMissionId)?.name}`,
-      },
+      OVERWORLD: (() => {
+        const nextNode = Maps.OVERWORLD_NODES.find(n => n.id === state.nextMissionId);
+        const selNode = Maps.OVERWORLD_NODES.find(n => n.id === state.overworldSelected);
+        let obj;
+        if (state.allMissionsDone) {
+          obj = state.overworldSelected === 'rio_vermelho'
+            ? 'Objetivo: Entre no Rio Vermelho para gerar a Nota Técnica!'
+            : 'Objetivo: Selecione Rio Vermelho (Base RAC / Assessoria)';
+        } else if (state.overworldSelected === state.nextMissionId) {
+          obj = `Objetivo: Entre em ${nextNode ? nextNode.name : 'Bolandeira'} para iniciar a missão`;
+        } else if (state.overworldSelected && state.completed[state.overworldSelected]) {
+          obj = `Objetivo: Revisitar ${selNode ? selNode.name : ''} ou ir para ${nextNode ? nextNode.name : 'Bolandeira'}`;
+        } else {
+          obj = `Objetivo: Próxima etapa é ${nextNode ? nextNode.name : 'Bolandeira'} (${state.completedCount}/4)`;
+        }
+        return {
+          loc: 'Local: Mapa de Salvador',
+          status: `Progresso: ${state.completedCount}/4 OETRs`,
+          cls: state.allMissionsDone ? 'ok' : '',
+          obj,
+        };
+      })(),
       BOLANDEIRA: {
         loc: 'Local: OETR-1 Bolandeira',
         status: 'Status: CONSÓRCIO BOLANDEIRA (Pós-DL)',
@@ -2319,11 +2361,19 @@
   function drawScreenBackdrop(sw, sh) {
     if (state.scene === 'OVERWORLD') {
       const seaGrad = ctx.createLinearGradient(0, 0, 0, sh);
-      seaGrad.addColorStop(0, '#0369a1');
-      seaGrad.addColorStop(0.5, '#0284c7');
-      seaGrad.addColorStop(1, '#0c4a6e');
+      seaGrad.addColorStop(0, '#4eb3ce');
+      seaGrad.addColorStop(0.32, '#3d98c0');
+      seaGrad.addColorStop(0.68, '#2d7aa7');
+      seaGrad.addColorStop(1, '#1d5482');
       ctx.fillStyle = seaGrad;
       ctx.fillRect(0, 0, sw, sh);
+      // Ondulações sutis de oceano contínuo para evitar faixas chapadas
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.16)';
+      for (let i = 0; i < 24; i++) {
+        const wx = ((i * 67 + time * 10) % (sw + 40)) - 20;
+        const wy = 24 + ((i * 53) % Math.max(80, sh - 48));
+        ctx.fillRect(wx, wy, 18, 2);
+      }
       return;
     }
     if (state.scene === 'TITLE' || state.scene === 'CELEBRATION') {
@@ -2403,12 +2453,24 @@
         }
       });
     } else if (state.scene === 'OVERWORLD') {
-      Maps.drawOverworld(ctx, state, time, state.overworldSelected, { skipTitlePlate: true });
-      // Desenha mini-Gerente junto ao pino selecionado
+      Maps.drawOverworld(ctx, state, time, state.overworldSelected, {
+        skipTitlePlate: true,
+        seamlessEdges: vpLayout.mode !== 'desktop',
+        portraitMode: !!vpLayout.isPortrait,
+        portraitTall: !!(vpLayout.isPortrait && vpLayout.viewH >= 1300),
+      });
+      // Gerente Rafael (OE/OET) presente no nó Base RAC (Rio Vermelho)
+      const rvNode = Maps.OVERWORLD_NODES.find(n => n.id === 'rio_vermelho');
+      if (rvNode) {
+        Sprites.drawCharacter(ctx, rvNode.x + 39, rvNode.y + 19, 'rafael', {
+          dir: 'down', celebrate: !!state.allMissionsDone, scale: 0.64, time,
+        });
+      }
+      // Mini-Marília em spritesheet HD junto ao pino selecionado (0 px sobreposição com PRÓXIMA)
       const selNode = Maps.OVERWORLD_NODES.find(n => n.id === state.overworldSelected);
       if (selNode) {
-        Sprites.drawCharacter(ctx, selNode.x - 32, selNode.y + 8, 'gerente', {
-          dir: 'right', frame: 1 + (Math.floor(time * 8.5) % 8), scale: 0.9, time,
+        Sprites.drawCharacter(ctx, selNode.x - 46, selNode.y + 22, 'gerente', {
+          dir: 'right', frame: 1 + (Math.floor(time * 8.5) % 8), running: true, scale: 0.78, time,
         });
       }
     } else {
@@ -2541,15 +2603,33 @@
     // Camada de HUD em coordenadas da tela/viewport (fora do zoom da câmera!)
     ctx.setTransform(tx, 0, 0, ty, 0, 0);
     if (state.scene === 'OVERWORLD' && vpLayout.mode !== 'desktop') {
-      const plateW = Math.min(sw - 16, 286);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.beginPath(); ctx.roundRect(8, 8, plateW, 34, 10); ctx.fill();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = `800 ${plateW < 270 ? '11.5' : '13'}px "Segoe UI", system-ui, sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🗺️ MAPA OPERACIONAL — SALVADOR', 18, 25);
+      if (vpLayout.isPortrait) {
+        const plateW = sw - 16;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.beginPath(); ctx.roundRect(8, 8, plateW, 48, 12); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '800 13px "Fredoka", "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('🗺️ MAPA OPERACIONAL — SALVADOR', sw / 2, 23);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+        const sub = state.allMissionsDone
+          ? '4/4 OETRs concluídas · Toque em Rio Vermelho (Base RAC)'
+          : `RAC OETR 2026 · ${state.completedCount}/4 OETRs · Toque em um pino`;
+        ctx.fillText(sub, sw / 2, 41);
+      } else {
+        const plateW = Math.min(sw - 16, 286);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath(); ctx.roundRect(8, 8, plateW, 34, 10); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = `800 ${plateW < 270 ? '11.5' : '13'}px "Segoe UI", system-ui, sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🗺️ MAPA OPERACIONAL — SALVADOR', 18, 25);
+      }
     }
     if (activeMinigame && activeMinigame.drawScreenHUD) {
       activeMinigame.drawScreenHUD(ctx, time, vpLayout, camera);
@@ -2629,7 +2709,11 @@
     });
 
     if (state.scene === 'OVERWORLD') {
-      const hit = Maps.OVERWORLD_NODES.find(n => Math.hypot(cx - n.x, cy - n.y) < 34);
+      const hitRadius = vpLayout.isPortrait ? 44 : 34;
+      let hit = Maps.OVERWORLD_NODES.find(n => Math.hypot(cx - n.x, cy - n.y) < hitRadius);
+      if (!hit && vpLayout.isPortrait && Maps.getOverworldPortraitChipAt) {
+        hit = Maps.getOverworldPortraitChipAt(cx, cy);
+      }
       if (hit) {
         if (state.overworldSelected === hit.id) {
           enterSelectedOverworldNode();
@@ -2942,18 +3026,23 @@
     if (jump === 'overworld') {
       enterScene('OVERWORLD');
     } else if (jump === 'bolandeira') {
+      state.overworldSelected = 'bolandeira';
       enterScene('BOLANDEIRA');
     } else if (jump === 'piraja') {
       completeUntil(['bolandeira']);
+      state.overworldSelected = 'piraja';
       enterScene('PIRAJA');
     } else if (jump === 'federacao') {
       completeUntil(['bolandeira', 'piraja']);
+      state.overworldSelected = 'federacao';
       enterScene('FEDERACAO');
     } else if (jump === 'cabula') {
       completeUntil(['bolandeira', 'piraja', 'federacao']);
+      state.overworldSelected = 'cabula';
       enterScene('CABULA');
     } else if (jump === 'final') {
       completeUntil(MISSION_ORDER);
+      state.overworldSelected = 'rio_vermelho';
       enterScene('RIO_VERMELHO');
     } else if (jump === 'boss') {
       completeUntil(MISSION_ORDER);

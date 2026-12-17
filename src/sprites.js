@@ -51,13 +51,14 @@
     'barcino', 'hydrosistem', 'ramalOp', 'programador',
   ];
   const ASSET_TRUCKS = ['barcino', 'hydrosistem', 'rede', 'ramal'];
+  const ASSET_VER = '?v=sups8';
   const ASSET_BGS = {
-    title: 'assets/bg/title_salvador.jpg',
-    overworld: 'assets/bg/overworld_salvador.jpg',
-    tile_sidewalk: 'assets/bg/tile_calcada_pedra.png',
-    tile_asphalt: 'assets/bg/tile_asfalto.png',
-    tile_grass: 'assets/bg/tile_grama.png',
-    tile_office: 'assets/bg/tile_piso_escritorio.png',
+    title: `assets/bg/title_salvador.jpg${ASSET_VER}`,
+    overworld: `assets/bg/overworld_salvador.jpg${ASSET_VER}`,
+    tile_sidewalk: `assets/bg/tile_calcada_pedra.png${ASSET_VER}`,
+    tile_asphalt: `assets/bg/tile_asfalto.png${ASSET_VER}`,
+    tile_grass: `assets/bg/tile_grama.png${ASSET_VER}`,
+    tile_office: `assets/bg/tile_piso_escritorio.png${ASSET_VER}`,
   };
   const ASSET_PROPS = {
     obstacle_obra: 'assets/sprites/cabula_obra_cavalete.png',
@@ -82,7 +83,6 @@
   const bgImgs = {};
   const propImgs = {};
 
-  const ASSET_VER = '?v=sups7';
   const VERSIONED_ROLES = new Set(['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'rafael', 'assessor']);
   let assetsLoadedOnce = false;
 
@@ -2073,6 +2073,7 @@
 
   return {
     ASSET_VER,
+    ASSET_BGS,
     ROLE_ANIM_SHEETS,
     STYLES,
     loadAll,

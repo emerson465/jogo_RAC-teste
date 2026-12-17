@@ -3,9 +3,14 @@
  * MAPAS E TILESETS 16-BIT DE SALVADOR (TEXTURAS, SOMBRAS, COQUEIROS E LUZ)
  * ============================================================================
  */
-window.OETR = window.OETR || {};
-
-window.OETR.Maps = (function () {
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  root.OETR = root.OETR || {};
+  root.OETR.Maps = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
   const W = 800;
   const H = 450;
 
@@ -695,135 +700,362 @@ window.OETR.Maps = (function () {
 
   // ==================== 2) OVERWORLD — MAPA ILUSTRADO DE SALVADOR ====================
   const OVERWORLD_NODES = [
-    { id: 'rio_vermelho', name: 'Rio Vermelho', x: 475, y: 266, tag: 'Base RAC / Assessoria', icon: '🌊' },
-    { id: 'bolandeira',   name: 'Bolandeira',   x: 695, y: 150, tag: 'Missão 1 • Cons. Bolandeira • Lavagens', icon: '💧' },
-    { id: 'piraja',       name: 'Pirajá',       x: 560, y: 84,  tag: 'Missão 2 • Hydrossistem • IVRE', icon: '🔧' },
-    { id: 'federacao',    name: 'Federação',    x: 356, y: 276, tag: 'Missão 3 • Consórcio EL • ISE', icon: '🏘️' },
-    { id: 'cabula',       name: 'Cabula',       x: 458, y: 174, tag: 'Missão 4 • Consórcio EL • IRE', icon: '⏱️' },
+    { id: 'bolandeira',   step: '1',   name: 'Bolandeira',   x: 648, y: 124, unit: 'OETR-1 · UMB',      company: 'Consórcio Bolandeira', tag: 'Missão 1 • OETR-1 UMB • Cons. Bolandeira • Lavagens', icon: '💧' },
+    { id: 'piraja',       step: '2',   name: 'Pirajá',       x: 468, y: 88,  unit: 'OETR-3 · UMJ',      company: 'Hydrossistem',         tag: 'Missão 2 • OETR-3 UMJ • Hydrossistem • IVRE',         icon: '🔧' },
+    { id: 'federacao',    step: '3',   name: 'Federação',    x: 312, y: 274, unit: 'OETR-2 · UMF',      company: 'Consórcio EL',         tag: 'Missão 3 • OETR-2 UMF • Consórcio EL • ISE',          icon: '🏘️' },
+    { id: 'cabula',       step: '4',   name: 'Cabula',       x: 515, y: 184, unit: 'OETR-4 · UML',      company: 'Consórcio EL',         tag: 'Missão 4 • OETR-4 UML • Consórcio EL • IRE',          icon: '⏱️' },
+    { id: 'rio_vermelho', step: 'RAC', name: 'Rio Vermelho', x: 512, y: 318, unit: 'Base da Gerência', company: 'Sala da RAC & Assessoria', tag: 'Base RAC / Assessoria',                              icon: '🌊' },
   ];
 
+  // Curvas limpas sem cruzamentos em X: 1 Bolandeira -> 2 Pirajá -> 3 Federação -> 4 Cabula -> Rio Vermelho (Base RAC)
+  const OVERWORLD_ROUTE_CURVES = [
+    ['bolandeira', 'piraja',       560, 82,  'bolandeira'],
+    ['piraja',     'federacao',    355, 152, 'piraja'],
+    ['federacao',  'cabula',       418, 245, 'federacao'],
+    ['cabula',     'rio_vermelho', 548, 250, 'cabula'],
+  ];
+
+  // Brilhos discretos apenas sobre áreas abertas de mar (longe da ilha verde, navios, porto e terra)
+  const OVERWORLD_SEA_SPARKLES = [
+    [22, 82], [58, 114], [30, 142], [18, 218], [32, 266], [24, 308],
+    [138, 108], [164, 78], [188, 112],
+    [245, 424], [340, 428], [460, 426], [565, 412],
+    [668, 286], [718, 304], [752, 254], [744, 184], [760, 112], [705, 392], [635, 382],
+  ];
+
+  function drawVectorStar(ctx, cx, cy, outerR, innerR, fill, stroke) {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? outerR : innerR;
+      const px = cx + Math.cos(ang) * r;
+      const py = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawVectorPadlock(ctx, cx, cy) {
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 1.2, 2.6, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.roundRect(cx - 3.6, cy - 0.8, 7.2, 5.2, 1.3);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawOverworld(ctx, state, t, selectedId, opts = {}) {
-    const bg = window.OETR.Sprites.getBgImage && window.OETR.Sprites.getBgImage('overworld');
+    const oetrRoot = (typeof window !== 'undefined' ? window : globalThis).OETR;
+    const bg = oetrRoot && oetrRoot.Sprites && oetrRoot.Sprites.getBgImage && oetrRoot.Sprites.getBgImage('overworld');
     if (bg) {
-      ctx.save();
+      const prevSmooth = ctx.imageSmoothingEnabled;
+      const prevQuality = ctx.imageSmoothingQuality;
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bg, 0, 0, W, H);
-      ctx.restore();
-      // Brilhos cintilantes suaves sobre o mar
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      for (let i = 0; i < 14; i++) {
-        const sx = 35 + ((i * 73) % 240);
-        const sy = 50 + ((i * 61) % 340);
-        const alpha = Math.max(0, Math.sin(t * 3.5 + i * 1.3));
-        if (alpha > 0.5) {
+      ctx.imageSmoothingEnabled = prevSmooth;
+      if (prevQuality !== undefined && 'imageSmoothingQuality' in ctx) {
+        ctx.imageSmoothingQuality = prevQuality;
+      }
+
+      // Continuidade natural de oceano nas bordas quando exibido fora do quadro exato 800x450 (mobile)
+      if (opts.seamlessEdges) {
+        const topFade = ctx.createLinearGradient(0, 0, 0, 20);
+        topFade.addColorStop(0, 'rgba(78, 179, 206, 0.85)');
+        topFade.addColorStop(1, 'rgba(78, 179, 206, 0)');
+        ctx.fillStyle = topFade;
+        ctx.fillRect(0, 0, W, 20);
+
+        const botFade = ctx.createLinearGradient(0, H - 24, 0, H);
+        botFade.addColorStop(0, 'rgba(46, 126, 170, 0)');
+        botFade.addColorStop(1, 'rgba(46, 126, 170, 0.94)');
+        ctx.fillStyle = botFade;
+        ctx.fillRect(0, H - 24, W, 24);
+
+        const leftFade = ctx.createLinearGradient(0, 0, 26, 0);
+        leftFade.addColorStop(0, 'rgba(61, 152, 192, 0.72)');
+        leftFade.addColorStop(1, 'rgba(61, 152, 192, 0)');
+        ctx.fillStyle = leftFade;
+        ctx.fillRect(0, 0, 26, H);
+
+        const rightFade = ctx.createLinearGradient(W - 26, 0, W, 0);
+        rightFade.addColorStop(0, 'rgba(54, 146, 184, 0)');
+        rightFade.addColorStop(1, 'rgba(54, 146, 184, 0.72)');
+        ctx.fillStyle = rightFade;
+        ctx.fillRect(W - 26, 0, 26, H);
+      }
+
+      // Brilhos cintilantes sutis apenas sobre água livre
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+      OVERWORLD_SEA_SPARKLES.forEach(([sx, sy], i) => {
+        const alpha = Math.max(0, Math.sin(t * 3.2 + i * 1.15));
+        if (alpha > 0.52) {
           ctx.fillRect(sx, sy, 6, 2);
         }
-      }
+      });
     } else {
       // Fallback procedural caso a imagem ainda esteja carregando
       const seaGrad = ctx.createLinearGradient(0, 0, 0, H);
-      seaGrad.addColorStop(0, '#0369a1');
-      seaGrad.addColorStop(0.5, '#0284c7');
-      seaGrad.addColorStop(1, '#0ea5e9');
+      seaGrad.addColorStop(0, '#4eb3ce');
+      seaGrad.addColorStop(0.5, '#3b95be');
+      seaGrad.addColorStop(1, '#2b6ea3');
       ctx.fillStyle = seaGrad;
       ctx.fillRect(0, 0, W, H);
     }
 
-    // Rótulos geográficos náuticos com sombra legível
+    // Rótulos geográficos náuticos em mar aberto (sem cobrir ilha verde, navios nem porto)
+    ctx.save();
     ctx.font = '800 10.5px "Fredoka", "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.fillText('BAÍA DE TODOS OS SANTOS', 19, 105);
-    ctx.fillText('OCEANO ATLÂNTICO', 625, 355);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillText('BAÍA DE TODOS OS SANTOS', 29, 99);
+    ctx.fillText('OCEANO ATLÂNTICO', 625, 353);
     ctx.fillStyle = '#e0f2fe';
-    ctx.fillText('BAÍA DE TODOS OS SANTOS', 18, 104);
-    ctx.fillText('OCEANO ATLÂNTICO', 624, 354);
+    ctx.fillText('BAÍA DE TODOS OS SANTOS', 28, 98);
+    ctx.fillText('OCEANO ATLÂNTICO', 624, 352);
+    ctx.restore();
 
-    // Rotas tracejadas luminosas conectando as missões (alinhada a MISSION_ORDER)
-    const route = [
-      ['rio_vermelho', 'bolandeira',   state.completed.bolandeira],
-      ['bolandeira',   'piraja',       state.completed.piraja],
-      ['piraja',       'federacao',    state.completed.federacao],
-      ['federacao',    'cabula',       state.completed.cabula],
-      ['cabula',       'rio_vermelho', state.allMissionsDone],
-    ];
-    route.forEach(([aId, bId, lit]) => {
+    // Rotas tracejadas curvas sem cruzamento em X (1 Bolandeira -> 2 Pirajá -> 3 Federação -> 4 Cabula -> Rio Vermelho)
+    OVERWORLD_ROUTE_CURVES.forEach(([aId, bId, cpx, cpy, doneKey]) => {
       const a = OVERWORLD_NODES.find(n => n.id === aId);
       const b = OVERWORLD_NODES.find(n => n.id === bId);
+      if (!a || !b) return;
+      const lit = doneKey === 'cabula' ? (!!state.completed.cabula || !!state.allMissionsDone) : !!state.completed[doneKey];
       ctx.save();
-      ctx.strokeStyle = lit ? 'rgba(56, 189, 248, 0.95)' : 'rgba(15, 23, 42, 0.5)';
-      ctx.lineWidth = lit ? 5 : 4;
+      ctx.lineCap = 'round';
+      // Halo escuro para leitura nítida sobre o mapa HD
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.62)';
+      ctx.lineWidth = lit ? 7 : 6;
       ctx.setLineDash([10, 8]);
-      ctx.lineDashOffset = -t * 18;
+      ctx.lineDashOffset = -t * 16;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = lit ? '#38bdf8' : '#fde68a';
+      ctx.lineWidth = lit ? 3.8 : 2.8;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo(cpx, cpy, b.x, b.y);
       ctx.stroke();
       ctx.restore();
     });
 
-    // Pinos das 5 regiões
+    // Pinos vetoriais modernos e nítidos das 5 regiões
     const nextMission = state.nextMissionId;
     OVERWORLD_NODES.forEach(node => {
-      const done = node.id === 'rio_vermelho' ? false : !!state.completed[node.id];
-      const isNext = node.id === nextMission || (node.id === 'rio_vermelho' && state.allMissionsDone);
+      const isBase = node.id === 'rio_vermelho';
+      const done = isBase ? false : !!state.completed[node.id];
+      const isNext = node.id === nextMission || (isBase && state.allMissionsDone);
       const isSel = node.id === selectedId;
       const pulse = 0.5 + 0.5 * Math.sin(t * 7);
 
       if (isNext || isSel) {
-        const rg = ctx.createRadialGradient(node.x, node.y, 12, node.x, node.y, 34 + pulse * 6);
-        rg.addColorStop(0, isNext ? 'rgba(250, 204, 21, 0.7)' : 'rgba(255, 255, 255, 0.45)');
+        const rg = ctx.createRadialGradient(node.x, node.y, 10, node.x, node.y, 32 + pulse * 5);
+        rg.addColorStop(0, isNext ? 'rgba(250, 204, 21, 0.72)' : 'rgba(255, 255, 255, 0.45)');
         rg.addColorStop(1, 'rgba(250, 204, 21, 0)');
         ctx.fillStyle = rg;
-        ctx.beginPath(); ctx.arc(node.x, node.y, 34 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(node.x, node.y, 32 + pulse * 5, 0, Math.PI * 2); ctx.fill();
       }
 
       // Sombra do pino
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-      ctx.beginPath(); ctx.ellipse(node.x, node.y + 18, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.beginPath(); ctx.ellipse(node.x, node.y + 19, 15, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Disco do pino
-      ctx.fillStyle = done ? '#16a34a' : (isNext ? '#ea580c' : '#334155');
-      ctx.strokeStyle = isSel ? '#fde047' : '#ffffff';
-      ctx.lineWidth = isSel ? 4 : 3;
-      ctx.beginPath(); ctx.arc(node.x, node.y, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Ponteira inferior vetorial do pino
+      const fillCol = done ? '#16a34a' : (isNext ? '#ea580c' : (isBase ? '#0369a1' : '#334155'));
+      const ringCol = isSel ? '#fde047' : (done ? '#bbf7d0' : '#ffffff');
+      ctx.save();
+      ctx.fillStyle = ringCol;
+      ctx.beginPath();
+      ctx.moveTo(node.x - 7, node.y + 13);
+      ctx.lineTo(node.x + 7, node.y + 13);
+      ctx.lineTo(node.x, node.y + 21);
+      ctx.closePath();
+      ctx.fill();
 
-      ctx.font = '18px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      // Disco vetorial do pino
+      ctx.fillStyle = fillCol;
+      ctx.strokeStyle = ringCol;
+      ctx.lineWidth = isSel ? 3.6 : 2.8;
+      ctx.beginPath(); ctx.arc(node.x, node.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Brilho interno sutil no topo do disco
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(node.x, node.y, 14.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.restore();
+
+      // Conteúdo vetorial nítido dentro do pino (1..4, ★ quando concluída, RAC na base)
+      ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(done ? '⭐' : node.icon, node.x, node.y + 1);
-
-      // Placa do bairro
-      ctx.font = '800 12px "Segoe UI", system-ui, sans-serif';
-      const nw = ctx.measureText(node.name).width + 16;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.beginPath(); ctx.roundRect(node.x - nw / 2, node.y + 23, nw, 20, 7); ctx.fill();
-      ctx.strokeStyle = done ? '#4ade80' : (isNext ? '#facc15' : '#475569');
-      ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = done ? '#86efac' : (isNext ? '#fde047' : '#f8fafc');
-      ctx.fillText(node.name, node.x, node.y + 33.5);
-
-      if (isNext) {
-        ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
+      if (done) {
+        drawVectorStar(ctx, node.x, node.y, 9.5, 4.4, '#fef08a', '#14532d');
+      } else if (isBase) {
+        ctx.font = '800 9.5px "Fredoka", "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = state.allMissionsDone ? '#fef08a' : '#f8fafc';
+        ctx.fillText('RAC', node.x, node.y + 0.5);
+        if (!state.allMissionsDone) {
+          drawVectorPadlock(ctx, node.x + 14, node.y - 13);
+        }
+      } else {
+        ctx.font = '800 15px "Fredoka", "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = '#0f172a';
-        ctx.fillText(node.id === 'rio_vermelho' ? '★ FINAL ★' : '▼ PRÓXIMA', node.x + 1, node.y - 29 - pulse * 3);
+        ctx.fillText(node.step, node.x + 0.8, node.y + 1.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(node.step, node.x, node.y + 0.5);
+      }
+      ctx.restore();
+
+      // Placa do bairro abaixo do pino
+      ctx.save();
+      ctx.font = '800 11.5px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const nw = ctx.measureText(node.name).width + 16;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.beginPath(); ctx.roundRect(node.x - nw / 2, node.y + 23, nw, 19, 6.5); ctx.fill();
+      ctx.strokeStyle = done ? '#4ade80' : (isNext ? '#facc15' : (isSel ? '#38bdf8' : '#64748b'));
+      ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = done ? '#86efac' : (isNext ? '#fde047' : '#f8fafc');
+      ctx.fillText(node.name, node.x, node.y + 33);
+      ctx.restore();
+
+      // Pill PRÓXIMA / FINAL elevada acima do pino (0 px colisão com Marília)
+      if (isNext) {
+        ctx.save();
+        const labelTxt = isBase ? 'FINAL' : 'PRÓXIMA';
+        ctx.font = '800 9.5px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const pillW = ctx.measureText(labelTxt).width + 18;
+        const pillH = 16;
+        const pillY = Math.round(node.y - 39 - pulse * 2);
+        const pillTop = Math.round(pillY - pillH / 2);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+        ctx.beginPath(); ctx.roundRect(node.x - pillW / 2, pillTop, pillW, pillH, 6); ctx.fill();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Pontinha vetorial apontando para baixo
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(node.x - 4, pillTop + pillH);
+        ctx.lineTo(node.x + 4, pillTop + pillH);
+        ctx.lineTo(node.x, pillTop + pillH + 4);
+        ctx.closePath();
+        ctx.fill();
+
         ctx.fillStyle = '#fef08a';
-        ctx.fillText(node.id === 'rio_vermelho' ? '★ FINAL ★' : '▼ PRÓXIMA', node.x, node.y - 30 - pulse * 3);
+        ctx.fillText(labelTxt, node.x, pillY + 0.5);
+        ctx.restore();
       }
     });
 
-    // Placa de título do mapa
+    // Placa de título do mapa (Desktop)
     if (!opts.skipTitlePlate) {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.beginPath(); ctx.roundRect(14, 14, 286, 38, 10); ctx.fill();
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.beginPath(); ctx.roundRect(14, 12, 268, 34, 9); ctx.fill();
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#7dd3fc';
-      ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '800 12.5px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🗺️ MAPA OPERACIONAL — SALVADOR', 26, 33);
+      ctx.fillText('MAPA OPERACIONAL — SALVADOR', 26, 29.5);
+      ctx.restore();
     }
+
+    // Painel panorâmico de roteiro no Retrato Mobile (evita faixas vazias e orienta toque)
+    if (opts.portraitMode) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Faixa de roteiro das 5 etapas logo abaixo do mapa (acima de #overworld-bar)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.beginPath(); ctx.roundRect(44, 474, 712, 126, 16); ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.78)'; ctx.lineWidth = 2.4; ctx.stroke();
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('ROTEIRO DA MISSÃO MODERNIZA (TOQUE NA ETAPA)', W / 2, 498);
+
+      const chipW = 128;
+      const chipGap = 12;
+      const startX = W / 2 - (OVERWORLD_NODES.length * chipW + (OVERWORLD_NODES.length - 1) * chipGap) / 2;
+      OVERWORLD_NODES.forEach((n, idx) => {
+        const cx = startX + idx * (chipW + chipGap);
+        const cy = 518;
+        const isBase = n.id === 'rio_vermelho';
+        const done = isBase ? false : !!state.completed[n.id];
+        const isNext = n.id === state.nextMissionId || (isBase && state.allMissionsDone);
+        const isSel = n.id === selectedId;
+
+        ctx.fillStyle = isSel ? 'rgba(30, 64, 175, 0.92)' : 'rgba(15, 23, 42, 0.95)';
+        ctx.beginPath(); ctx.roundRect(cx, cy, chipW, 66, 11); ctx.fill();
+        ctx.strokeStyle = isSel ? '#fde047' : (done ? '#4ade80' : (isNext ? '#fb923c' : '#475569'));
+        ctx.lineWidth = isSel ? 2.8 : 1.8;
+        ctx.stroke();
+
+        ctx.fillStyle = done ? '#86efac' : (isNext ? '#fde047' : '#e2e8f0');
+        ctx.font = '800 16px "Fredoka", "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(done ? `★ ${n.step}` : n.step, cx + chipW / 2, cy + 21);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(n.name, cx + chipW / 2, cy + 45);
+      });
+
+      // Em telas retrato altas (ex.: 390x844), exibe resumo de metas v9 para preencher com utilidade acima de #overworld-bar
+      if (opts.portraitTall) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        ctx.beginPath(); ctx.roundRect(44, 620, 712, 112, 16); ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 2; ctx.stroke();
+
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('METAS OFICIAIS RAC OETR 2026', W / 2, 646);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 15px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('1 Lavagem ≥ 40 km   •   2 IVRE ≤ 4,80 OS/km', W / 2, 678);
+        ctx.fillText('3 ISE ≤ 6,36 OS/km  •   4 IRE ≤ 20,0 h/SS', W / 2, 706);
+      }
+      ctx.restore();
+    }
+  }
+
+  function getOverworldPortraitChipAt(wx, wy) {
+    if (wy < 518 || wy > 584) return null;
+    const chipW = 128;
+    const chipGap = 12;
+    const startX = W / 2 - (OVERWORLD_NODES.length * chipW + (OVERWORLD_NODES.length - 1) * chipGap) / 2;
+    for (let idx = 0; idx < OVERWORLD_NODES.length; idx++) {
+      const cx = startX + idx * (chipW + chipGap);
+      if (wx >= cx && wx <= cx + chipW) return OVERWORLD_NODES[idx];
+    }
+    return null;
   }
 
   // ==================== 3) BOLANDEIRA — CONSÓRCIO BOLANDEIRA / HIDROJATO ====================
@@ -1677,6 +1909,7 @@ window.OETR.Maps = (function () {
     W,
     H,
     OVERWORLD_NODES,
+    getOverworldPortraitChipAt,
     drawRioVermelho,
     drawOverworld,
     drawBolandeira,
@@ -1686,4 +1919,4 @@ window.OETR.Maps = (function () {
     drawAssessoria,
     drawCelebration,
   };
-})();
+});

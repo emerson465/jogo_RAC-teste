@@ -109,14 +109,14 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
       { speaker: 'gerente', expr: 'confiante', text: 'Com gestão digital no ProcessFlow, vamos a campo nas 4 OETRs e levar a Nota Técnica ao Assessor!' },
     ],
 
-    // 3. Barks do Mapa de Salvador
+    // 3. Barks do Mapa de Salvador (RAC OETR 2026 — v9)
     overworldBarks: {
-      bolandeira: 'OETR-1 · Consórcio Bolandeira — Meta: 40 km de lavagem preventiva!',
-      piraja: 'OETR-3 · Hydrossistem — Meta: IVRE ≤ 4,80 OS/km na rede pública!',
-      federacao: 'OETR-2 · Consórcio EL — Meta: ISE ≤ 6,36 OS/km (redes e ramais)!',
-      cabula: 'OETR-4 · Consórcio EL — Meta: IRE ≤ 20,0 h/SS com agilidade total!',
-      rio_vermelho_locked: 'Ainda não! Preciso concluir as 4 OETRs para consolidar a Nota Técnica.',
-      rio_vermelho_ready: 'Rio Vermelho — 4 OETRs concluídas! Hora de consolidar a Nota Técnica!',
+      bolandeira: 'OETR-1 · UMB · Consórcio Bolandeira — Meta: 40 km de lavagem preventiva (Salvador e Lauro de Freitas).',
+      piraja: 'OETR-3 · UMJ · Hydrossistem — Meta: IVRE ≤ 4,80 OS/km na rede pública (Pirajá e Simões Filho).',
+      federacao: 'OETR-2 · UMF · Consórcio EL — Meta: ISE ≤ 6,36 OS/km (redes públicas, ramais prediais e EEE).',
+      cabula: 'OETR-4 · UML · Consórcio EL — Meta: IRE ≤ 20,0 h/SS com agilidade digital no ProcessFlow.',
+      rio_vermelho_locked: 'Base da Gerência — Sala da RAC & Assessoria. Conclua as 4 OETRs para fechar a Nota Técnica com Marília e Rafael antes da Assessoria.',
+      rio_vermelho_ready: 'Base da Gerência — Sala da RAC & Assessoria: 4/4 OETRs concluídas! Feche a Nota Técnica com Marília e Rafael para defender na Assessoria!',
     },
 
     // 4. Missão 1 — OETR-1 Bolandeira (UMB)
