@@ -244,7 +244,11 @@
       const headers = { 'Content-Type': 'application/json' };
       if (cfg.supabaseAnonKey) {
         headers.apikey = cfg.supabaseAnonKey;
-        headers.Authorization = `Bearer ${cfg.supabaseAnonKey}`;
+        // Só envia Authorization: Bearer para chaves JWT legadas (eyJ...);
+        // chaves sb_publishable_... devem usar apenas o header apikey.
+        if (String(cfg.supabaseAnonKey).trim().startsWith('eyJ')) {
+          headers.Authorization = `Bearer ${cfg.supabaseAnonKey}`;
+        }
       }
 
       const maxAttempts = 1 + retryDelaysMs.length;

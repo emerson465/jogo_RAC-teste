@@ -58,12 +58,12 @@ _oetrRoot.OETR.CONFIG = {
   qrUrl: '',
   qrCaption: 'Escaneie para jogar no seu celular!',
 
-  // Placar online do Modo Arcade (Supabase Edge Function opcional).
-  // Deixe supabaseFunctionUrl vazio ('') para manter 100% o modo local (localStorage).
+  // Placar online do Modo Arcade (Supabase Edge Function — apenas dados públicos).
+  // Para voltar 100% ao modo local (localStorage), use mode: 'local' ou supabaseFunctionUrl: ''.
   leaderboard: {
     mode: 'auto', // 'auto' | 'supabase' | 'local'
-    supabaseFunctionUrl: '',
-    supabaseAnonKey: '',
+    supabaseFunctionUrl: 'https://vtojvppfbwdelsyaksay.supabase.co/functions/v1/arcade-api',
+    supabaseAnonKey: 'sb_publishable_1KiB3QLkR6Qa1p1UvbbGFA_RyLyS2a9',
     seasonId: 'default',
   },
 
