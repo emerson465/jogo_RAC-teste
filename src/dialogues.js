@@ -145,7 +145,7 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
       { speaker: 'gerente', expr: 'confiante', text: 'E a desativação da EEE Pedrinhas (57 m por gravidade em Plataforma) brilhou! Vamos à Federação!' },
     ],
 
-    // 6. Missão 3 — OETR-2 Federação (UMF — Supervisor Federação masculino)
+    // 6. Missão 3 — OETR-2 Federação (UMF — Leonardo, Sup. Federação)
     federacaoIntro: [
       { speaker: 'federacao', expr: 'preocupado', text: 'Que bom te ver na OETR-2, Marília! Aqui com o Consórcio EL o desafio central é o ISE (meta 6,36 OS/km).' },
       { speaker: 'gerente', expr: 'seria', text: 'Enquanto o IVRE mede só rede pública, o ISE soma rede, ramais prediais e EEE — sob pressão de VLT/CONDER/PMS.' },

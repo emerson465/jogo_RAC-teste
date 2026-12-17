@@ -158,6 +158,11 @@
 
   const MISSION_ORDER = ['bolandeira', 'piraja', 'federacao', 'cabula'];
 
+  function getCharShort(id, fallback) {
+    const c = CONFIG && CONFIG.characters && CONFIG.characters[id];
+    return (c && c.short) || fallback || id;
+  }
+
   // ==================== ESTADO GLOBAL DO JOGO ====================
   function createInitialState() {
     return {
@@ -616,10 +621,10 @@
 
       // Supervisores ao redor da mesa (diálogo opcional pré-RAC ou comemoração final)
       const sups = [
-        { role: 'bolandeira', x: 196, y: 156, dir: 'down', celebrate: state.allMissionsDone, tag: 'Bolandeira' },
-        { role: 'piraja',     x: 410, y: 156, dir: 'down', celebrate: state.allMissionsDone, tag: 'Pirajá' },
-        { role: 'federacao',  x: 196, y: 318, dir: state.allMissionsDone ? 'down' : 'up', celebrate: state.allMissionsDone, tag: 'Federação' },
-        { role: 'cabula',     x: 410, y: 318, dir: state.allMissionsDone ? 'down' : 'up', celebrate: state.allMissionsDone, tag: 'Cabula' },
+        { role: 'bolandeira', x: 196, y: 156, dir: 'down', celebrate: state.allMissionsDone, tag: getCharShort('bolandeira', 'José Souza') },
+        { role: 'piraja',     x: 410, y: 156, dir: 'down', celebrate: state.allMissionsDone, tag: getCharShort('piraja', 'João') },
+        { role: 'federacao',  x: 196, y: 318, dir: state.allMissionsDone ? 'down' : 'up', celebrate: state.allMissionsDone, tag: getCharShort('federacao', 'Leonardo') },
+        { role: 'cabula',     x: 410, y: 318, dir: state.allMissionsDone ? 'down' : 'up', celebrate: state.allMissionsDone, tag: getCharShort('cabula', 'Exuperio') },
       ];
       sups.forEach(s => {
         list.push({
@@ -644,7 +649,7 @@
       // Gerente Rafael (OE/OET) — diálogo opcional antes da RAC e pós-4/4 (sem bloquear mesa ou corredor)
       list.push({
         id: 'npc_rafael', x: 515, y: 320, r: 46,
-        npc: { role: 'rafael', x: 515, y: 320, dir: 'down', celebrate: state.allMissionsDone, tag: CONFIG.characters.rafael.short },
+        npc: { role: 'rafael', x: 515, y: 320, dir: 'down', celebrate: state.allMissionsDone, tag: getCharShort('rafael', 'Rafael') },
         prompt: (!state.racDone || state.allMissionsDone) ? '💬 Ger. Rafael' : null,
         action: () => {
           if (!state.racDone) {
@@ -663,8 +668,8 @@
       const list = [
         {
           id: 'sup_bol', x: 480, y: 122, r: 56,
-          npc: { role: 'bolandeira', x: 480, y: 122, dir: 'down', celebrate: bolCelebrate, tag: 'Sup. Bolandeira' },
-          prompt: bolDone ? '💬 Supervisor' : '💧 Iniciar Missão',
+          npc: { role: 'bolandeira', x: 480, y: 122, dir: 'down', celebrate: bolCelebrate, tag: getCharShort('bolandeira', 'José Souza') },
+          prompt: bolDone ? `💬 ${getCharShort('bolandeira', 'José Souza')}` : '💧 Iniciar Missão',
           action: () => {
             if (!state.completed.bolandeira) {
               startDialogue(Dialogues.bolandeiraIntro, () => startMinigame('bolandeira'));
@@ -697,8 +702,8 @@
       const list = [
         {
           id: 'sup_pir', x: 525, y: 168, r: 62,
-          npc: { role: 'piraja', x: 525, y: 168, dir: 'down', celebrate: pirCelebrate, tag: 'Sup. Pirajá' },
-          prompt: pirDone ? '💬 Supervisor' : '🔧 Abrir Gira-Canos',
+          npc: { role: 'piraja', x: 525, y: 168, dir: 'down', celebrate: pirCelebrate, tag: getCharShort('piraja', 'João') },
+          prompt: pirDone ? `💬 ${getCharShort('piraja', 'João')}` : '🔧 Abrir Gira-Canos',
           action: () => {
             if (!state.completed.piraja) {
               startDialogue(Dialogues.pirajaIntro, () => startMinigame('piraja'));
@@ -731,8 +736,8 @@
       const list = [
         {
           id: 'sup_fed', x: 365, y: 330, r: 58,
-          npc: { role: 'federacao', x: 365, y: 330, dir: 'down', celebrate: fedCelebrate, tag: 'Sup. Federação' },
-          prompt: fedDone ? '💬 Supervisor' : '🏘️ Iniciar Despacho',
+          npc: { role: 'federacao', x: 365, y: 330, dir: 'down', celebrate: fedCelebrate, tag: getCharShort('federacao', 'Leonardo') },
+          prompt: fedDone ? `💬 ${getCharShort('federacao', 'Leonardo')}` : '🏘️ Iniciar Despacho',
           action: () => {
             if (!state.completed.federacao) {
               startDialogue(Dialogues.federacaoIntro, () => startMinigame('federacao'));
@@ -765,8 +770,8 @@
       const list = [
         {
           id: 'sup_cab', x: 230, y: 150, r: 58,
-          npc: { role: 'cabula', x: 230, y: 150, dir: 'down', celebrate: cabCelebrate, tag: 'Sup. Cabula' },
-          prompt: cabDone ? '💬 Supervisor' : '⏱️ Iniciar Corrida SS',
+          npc: { role: 'cabula', x: 230, y: 150, dir: 'down', celebrate: cabCelebrate, tag: getCharShort('cabula', 'Exuperio') },
+          prompt: cabDone ? `💬 ${getCharShort('cabula', 'Exuperio')}` : '⏱️ Iniciar Corrida SS',
           action: () => {
             if (!state.completed.cabula) {
               startDialogue(Dialogues.cabulaIntro, () => startMinigame('cabula'));
@@ -801,7 +806,7 @@
         },
         {
           id: 'assessor_npc', x: 615, y: 244, r: 78,
-          npc: { role: 'assessor', x: 738, y: 244, dir: 'left', tag: 'Assessor' },
+          npc: { role: 'assessor', x: 738, y: 244, dir: 'left', tag: getCharShort('assessor', 'Assessor') },
           prompt: !state.bossDefeated ? '📜 Falar com Assessor' : null,
           action: () => {
             if (!state.bossDefeated) {
@@ -814,7 +819,7 @@
       if (!activeMinigame && !arcadeRun && !state.bossDefeated) {
         list.push({
           id: 'npc_rafael_assessoria', x: 178, y: 134, r: 48,
-          npc: { role: 'rafael', x: 178, y: 134, dir: 'down', tag: CONFIG.characters.rafael.short },
+          npc: { role: 'rafael', x: 178, y: 134, dir: 'down', tag: getCharShort('rafael', 'Rafael') },
           prompt: '💬 Ger. Rafael',
           action: () => startDialogue(Dialogues.assessoriaNpcs.rafael),
         });
@@ -1156,28 +1161,28 @@
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.bolandeira) {
-        gameAPI.showBark('Fale com o Supervisor da Bolandeira (OETR-1 · Consórcio Bolandeira)!', 'bolandeira', 4.5);
+        gameAPI.showBark(`Fale com ${getCharShort('bolandeira', 'José Souza')} (Sup. Bolandeira · Consórcio Bolandeira)!`, 'bolandeira', 4.5);
       }
     } else if (sceneName === 'PIRAJA') {
       player.x = 95; player.y = 175; player.dir = 'right';
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.piraja) {
-        gameAPI.showBark('Encontre o Supervisor de Pirajá (OETR-3 · Hydrossistem) junto ao Painel!', 'piraja', 4.5);
+        gameAPI.showBark(`Encontre ${getCharShort('piraja', 'João')} (Sup. Pirajá · Hydrossistem) junto ao Painel!`, 'piraja', 4.5);
       }
     } else if (sceneName === 'FEDERACAO') {
       player.x = 120; player.y = 235; player.dir = 'right';
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.federacao) {
-        gameAPI.showBark('Converse com o Supervisor da Federação (OETR-2 · Consórcio EL) perto da base!', 'federacao', 4.5);
+        gameAPI.showBark(`Converse com ${getCharShort('federacao', 'Leonardo')} (Sup. Federação · Consórcio EL) perto da base!`, 'federacao', 4.5);
       }
     } else if (sceneName === 'CABULA') {
       player.x = 80; player.y = 240; player.dir = 'right';
       Audio.playMusic('overworld');
       updateHUD();
       if (!state.completed.cabula) {
-        gameAPI.showBark('Fale com o Supervisor do Cabula (OETR-4 · Consórcio EL) perto do Terminal!', 'cabula', 4.5);
+        gameAPI.showBark(`Fale com ${getCharShort('cabula', 'Exuperio')} (Sup. Cabula · Consórcio EL) perto do Terminal!`, 'cabula', 4.5);
       }
     } else if (sceneName === 'ASSESSORIA') {
       player.x = 76; player.y = 246; player.dir = 'right';
@@ -2113,13 +2118,13 @@
     if (state.scene === 'TITLE' || state.scene === 'CELEBRATION') {
       Maps.drawCelebration(ctx, time, state.scene === 'TITLE');
       const cast = [
-        { role: 'bolandeira', x: 136, tag: 'Bolandeira' },
-        { role: 'piraja',     x: 224, tag: 'Pirajá' },
-        { role: 'gerente',    x: 312, tag: CONFIG.characters.gerente.short, doc: state.scene === 'CELEBRATION' },
-        { role: 'federacao',  x: 400, tag: 'Federação' },
-        { role: 'cabula',     x: 488, tag: 'Cabula' },
-        { role: 'rafael',     x: 576, tag: CONFIG.characters.rafael.short },
-        { role: 'assessor',   x: 664, tag: 'Assessor' },
+        { role: 'bolandeira', x: 136, tag: getCharShort('bolandeira', 'José Souza') },
+        { role: 'piraja',     x: 224, tag: getCharShort('piraja', 'João') },
+        { role: 'gerente',    x: 312, tag: getCharShort('gerente', 'Marília'), doc: state.scene === 'CELEBRATION' },
+        { role: 'federacao',  x: 400, tag: getCharShort('federacao', 'Leonardo') },
+        { role: 'cabula',     x: 488, tag: getCharShort('cabula', 'Exuperio') },
+        { role: 'rafael',     x: 576, tag: getCharShort('rafael', 'Rafael') },
+        { role: 'assessor',   x: 664, tag: getCharShort('assessor', 'Assessor') },
       ];
       const castY = state.scene === 'CELEBRATION' ? 286 : 408;
       cast.forEach((c, i) => {
@@ -2197,7 +2202,7 @@
             celebrate: isPlayerCelebrating,
             holdingDoc: state.hasNotaTecnica,
             time,
-            tag: CONFIG.characters.gerente.short,
+            tag: getCharShort('gerente', 'Marília'),
             tagColor: '#7dd3fc',
           });
           ctx.globalAlpha = 1;
