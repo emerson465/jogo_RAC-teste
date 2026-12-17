@@ -278,6 +278,10 @@
     layout: vpLayout,
     camera: { x: camera.x, y: camera.y },
     player: { x: player.x, y: player.y },
+    joyVec: { x: joyVec.x, y: joyVec.y },
+    walkTarget: walkTarget ? { x: walkTarget.x, y: walkTarget.y } : null,
+    dialogueOpen: !!dlgCurrent,
+    activeMinigame: (activeMinigame && activeMinigame.state && activeMinigame.state.name) || null,
     gaugeRect: (activeMinigame && activeMinigame.state && activeMinigame.state.lastGaugeRect) || null,
   });
 
@@ -305,7 +309,23 @@
   const keys = {};
   const joyVec = { x: 0, y: 0 };
   let walkTarget = null;
+  let joyPointerId = null;
   let touchVisible = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+  function resetTouchInputState({ clearWalkTarget = true } = {}) {
+    joyPointerId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    if (el.joyKnob) el.joyKnob.style.transform = 'translate(0px, 0px)';
+    if (clearWalkTarget) walkTarget = null;
+  }
+
+  function stopPlayerMotion() {
+    player.vx = 0;
+    player.vy = 0;
+    player.frame = 0;
+    player.running = false;
+  }
 
   // ==================== API COMPARTILHADA COM OS MINIGAMES ====================
   const gameAPI = {
@@ -819,15 +839,9 @@
     shakeMag = 0;
     shakeTime = 0;
     barkTimer = 0;
-    walkTarget = null;
-    joyVec.x = 0;
-    joyVec.y = 0;
-    if (el.joyKnob) el.joyKnob.style.transform = 'translate(0px, 0px)';
+    resetTouchInputState();
     Object.keys(keys).forEach(k => { keys[k] = false; });
-    player.vx = 0;
-    player.vy = 0;
-    player.frame = 0;
-    player.running = false;
+    stopPlayerMotion();
     player.celebrating = false;
     player.walkTimer = 0;
     player.lastStepCol = 0;
@@ -868,6 +882,8 @@
       if (onComplete) onComplete();
       return;
     }
+    resetTouchInputState();
+    stopPlayerMotion();
     dlgQueue = lines.slice();
     dlgOnComplete = onComplete;
     el.dlgBox.classList.remove('hidden');
@@ -907,6 +923,8 @@
   }
 
   function showAchievement({ icon, kicker, title, meta, item, levelup }, onContinue) {
+    resetTouchInputState();
+    stopPlayerMotion();
     el.achIcon.textContent = icon || '✅';
     el.achKicker.textContent = kicker || 'INDICADOR VALIDADO';
     el.achTitle.textContent = title;
@@ -932,6 +950,7 @@
       gameAPI.shake(11, 0.55);
       el.modOverlay.classList.remove('hidden');
     });
+    syncViewport(true);
   }
 
   function onModernizaDismissed() {
@@ -970,6 +989,8 @@
 
   function startMinigame(id) {
     if (activeMinigame && activeMinigame.cleanup) activeMinigame.cleanup();
+    resetTouchInputState();
+    stopPlayerMotion();
     player.celebrating = false;
     el.stage.classList.toggle('mg-active', id !== 'piraja');
     el.stage.classList.toggle('mg-federacao', id === 'federacao');
@@ -991,12 +1012,13 @@
       activeMinigame = Minigames.createBoss(gameAPI);
     }
     updateHUD();
+    if (id === 'boss') syncViewport(true);
   }
 
   function onMinigameFinished(id) {
     if (activeMinigame && activeMinigame.cleanup) activeMinigame.cleanup();
     activeMinigame = null;
-    player.vx = 0; player.vy = 0; player.frame = 0; player.running = false;
+    stopPlayerMotion();
     player.celebrating = true;
     el.stage.classList.remove('mg-active', 'mg-federacao', 'mg-boss');
     gameAPI.hideBark();
@@ -1073,7 +1095,8 @@
     if (activeMinigame && activeMinigame.cleanup) activeMinigame.cleanup();
     activeMinigame = null;
     walkTarget = null;
-    player.vx = 0; player.vy = 0; player.frame = 0; player.running = false; player.celebrating = false; player.walkTimer = 0; player.lastStepCol = 0;
+    stopPlayerMotion();
+    player.celebrating = false; player.walkTimer = 0; player.lastStepCol = 0;
     el.stage.classList.remove('mg-active', 'mg-federacao', 'mg-boss');
     resetAllOverlaysAndQueues();
     state.scene = sceneName;
@@ -1146,6 +1169,7 @@
       el.credFooter.textContent = `[ ${CONFIG.closingFooter} ]`;
       updateHUD();
     }
+    syncViewport(true);
   }
 
   // ==================== OVERWORLD (MAPA DE SALVADOR) ====================
@@ -1379,6 +1403,7 @@
     const isDirectTapScene = state.scene === 'OVERWORLD' || state.scene === 'EPILOGUE' || state.scene === 'CELEBRATION';
     const showTouch = touchVisible && !inTitle && !arcadeEnded && !isPirajaOverlay && !dlgCurrent && !isDirectTapScene;
     el.touchDeck.classList.toggle('hidden', !showTouch);
+    if (!showTouch) resetTouchInputState();
     el.appShell.classList.toggle('has-touch-deck', showTouch);
     el.stage.classList.toggle('mg-active', !!(activeMinigame && !isPirajaOverlay));
     syncViewport(false);
@@ -1473,6 +1498,8 @@
   }
 
   function openInventory() {
+    resetTouchInputState();
+    stopPlayerMotion();
     el.invLevelText.textContent = `Nível Atual: ${LEVELS[state.levelIndex]}`;
     el.invList.innerHTML = '';
     INVENTORY_CATALOG.forEach(item => {
@@ -1575,7 +1602,8 @@
     if (activeMinigame && activeMinigame.cleanup) activeMinigame.cleanup();
     activeMinigame = null;
     walkTarget = null;
-    player.vx = 0; player.vy = 0; player.frame = 0; player.running = false; player.celebrating = false; player.walkTimer = 0; player.lastStepCol = 0;
+    stopPlayerMotion();
+    player.celebrating = false; player.walkTimer = 0; player.lastStepCol = 0;
     el.stage.classList.remove('mg-active', 'mg-federacao', 'mg-boss');
     gameAPI.hideBark();
 
@@ -1977,6 +2005,7 @@
         player.frame = 0;
         player.running = false;
       }
+      updateCamera(dt);
       return;
     }
 
@@ -2350,7 +2379,6 @@
   });
 
   // Joystick Virtual (Pointer Events — funciona no celular e com mouse se ativado)
-  let joyPointerId = null;
   function updateJoy(clientX, clientY) {
     const rect = el.joyBase.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
@@ -2374,7 +2402,11 @@
     const pt = e.touches && e.touches[0] ? e.touches[0] : e;
     joyPointerId = e.pointerId !== undefined ? e.pointerId : 'touch';
     if (e.pointerId !== undefined && el.joyBase.setPointerCapture) {
-      el.joyBase.setPointerCapture(e.pointerId);
+      try {
+        el.joyBase.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Silencioso se o ponteiro não estiver ativo (ex.: cancelado ou sintético)
+      }
     }
     updateJoy(pt.clientX, pt.clientY);
   });
@@ -2392,17 +2424,11 @@
 
   function resetJoy(e) {
     if (e.type && e.type.startsWith('touch') && joyPointerId === 'touch') {
-      joyPointerId = null;
-      joyVec.x = 0;
-      joyVec.y = 0;
-      el.joyKnob.style.transform = 'translate(0px, 0px)';
+      resetTouchInputState({ clearWalkTarget: false });
       return;
     }
     if (e.pointerId !== joyPointerId) return;
-    joyPointerId = null;
-    joyVec.x = 0;
-    joyVec.y = 0;
-    el.joyKnob.style.transform = 'translate(0px, 0px)';
+    resetTouchInputState({ clearWalkTarget: false });
   }
   el.joyBase.addEventListener('pointerup', resetJoy);
   el.joyBase.addEventListener('pointercancel', resetJoy);
