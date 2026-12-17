@@ -25,6 +25,8 @@
   let seqTimer = null;
   let sfxTimers = [];
   let stepIdx = 0;
+  let cachedNoiseBuffer = null;
+  let cachedNoiseSampleRate = 0;
 
   // Frequências musicais (Hz) — oitavas 2 a 6 para harmonia, baixo e melodia suaves
   const NOTE = {
@@ -405,16 +407,26 @@
     osc.stop(now + dur + 0.02);
   }
 
+  function getSharedNoiseBuffer(c) {
+    if (cachedNoiseBuffer && cachedNoiseSampleRate === c.sampleRate) {
+      return cachedNoiseBuffer;
+    }
+    const len = Math.max(1, Math.floor(c.sampleRate * 1.0));
+    const buffer = c.createBuffer(1, len, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    cachedNoiseBuffer = buffer;
+    cachedNoiseSampleRate = c.sampleRate;
+    return cachedNoiseBuffer;
+  }
+
   function playNoise(dur, vol = 0.2, filterFreq = 1200, delay = 0) {
     const c = ensureContext();
     if (!c || muted) return;
     const now = c.currentTime + delay;
-    const bufferSize = Math.floor(c.sampleRate * dur);
-    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
     const src = c.createBufferSource();
-    src.buffer = buffer;
+    src.buffer = getSharedNoiseBuffer(c);
+    src.loop = true;
     const filter = c.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.setValueAtTime(filterFreq, now);

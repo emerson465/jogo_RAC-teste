@@ -14,6 +14,99 @@
   const W = 800;
   const H = 450;
 
+  // ==================== CACHE OFFSCREEN PARA CAMADAS ESTÁTICAS ====================
+  const staticLayerCache = new Map();
+  const MAX_STATIC_CACHE_ENTRIES = 6;
+
+  function isMobileViewportProfile() {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      return true;
+    }
+    return window.innerWidth <= 540;
+  }
+
+  function resolveCacheScale(ctx) {
+    if (isMobileViewportProfile()) return 1;
+    let raw = 1;
+    if (ctx && typeof ctx.getTransform === 'function') {
+      const m = ctx.getTransform();
+      raw = Math.max(Math.abs(m.a || 1), Math.abs(m.d || 1));
+    }
+    const clamped = Math.min(2, Math.max(1, raw));
+    return Math.round(clamped * 1000) / 1000;
+  }
+
+  function getReadyStampSafe() {
+    const oetrRoot = (typeof window !== 'undefined' ? window : globalThis).OETR;
+    const Sprites = oetrRoot && oetrRoot.Sprites;
+    if (Sprites && typeof Sprites.getAssetReadyStamp === 'function') {
+      return Sprites.getAssetReadyStamp();
+    }
+    return 0;
+  }
+
+  function getStaticLayerCanvas(cacheId, cacheKey, scale, drawStaticFn) {
+    if (typeof document === 'undefined') return null;
+    const existing = staticLayerCache.get(cacheId);
+    if (existing && existing.key === cacheKey) {
+      return existing.canvas;
+    }
+    const c = (existing && existing.canvas) ? existing.canvas : document.createElement('canvas');
+    const targetW = Math.max(1, Math.round(W * scale));
+    const targetH = Math.max(1, Math.round(H * scale));
+    if (c.width !== targetW) c.width = targetW;
+    if (c.height !== targetH) c.height = targetH;
+    const offCtx = c.getContext('2d');
+    if (!offCtx) return null;
+    offCtx.setTransform(scale, 0, 0, scale, 0, 0);
+    offCtx.imageSmoothingEnabled = false;
+    offCtx.clearRect(0, 0, W, H);
+    drawStaticFn(offCtx);
+
+    if (staticLayerCache.has(cacheId)) staticLayerCache.delete(cacheId);
+    staticLayerCache.set(cacheId, { key: cacheKey, canvas: c });
+    if (staticLayerCache.size > MAX_STATIC_CACHE_ENTRIES) {
+      const oldestKey = staticLayerCache.keys().next().value;
+      if (oldestKey !== cacheId) staticLayerCache.delete(oldestKey);
+    }
+    return c;
+  }
+
+  function drawCachedStaticLayer(ctx, cacheId, cacheKey, drawStaticFn, opts = {}) {
+    if (typeof document === 'undefined') {
+      drawStaticFn(ctx);
+      return;
+    }
+    const scale = resolveCacheScale(ctx);
+    const fullKey = `${cacheKey}|s=${scale}|r=${getReadyStampSafe()}`;
+    const layer = getStaticLayerCanvas(cacheId, fullKey, scale, drawStaticFn);
+    if (!layer) {
+      drawStaticFn(ctx);
+      return;
+    }
+    const prevSmooth = ctx.imageSmoothingEnabled;
+    const prevQuality = ctx.imageSmoothingQuality;
+    if (opts.smoothBlit) {
+      ctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'low';
+    } else {
+      ctx.imageSmoothingEnabled = scale > 1.05;
+      if (ctx.imageSmoothingEnabled && 'imageSmoothingQuality' in ctx) {
+        ctx.imageSmoothingQuality = 'low';
+      }
+    }
+    ctx.drawImage(layer, 0, 0, W, H);
+    ctx.imageSmoothingEnabled = prevSmooth;
+    if (prevQuality !== undefined && 'imageSmoothingQuality' in ctx) {
+      ctx.imageSmoothingQuality = prevQuality;
+    }
+  }
+
+  function clearStaticCache() {
+    staticLayerCache.clear();
+  }
+
   // ==================== TEXTURAS OFICIAIS 64x64 + FALLBACK PROCEDURAL ====================
   const patternImgs = {};
   const fallbackPatterns = {};
@@ -231,16 +324,13 @@
     for (let sx = x + 4; sx < x + 25; sx += 5) ctx.fillRect(sx, y + 2, 2.5, 6);
   }
 
-  function drawStreetLamp(ctx, x, y, t) {
+  function drawStreetLampStatic(ctx, x, y) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
     ctx.beginPath(); ctx.ellipse(3, 2, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
-    const glow = 0.72 + 0.14 * Math.sin(t * 3 + x);
     const Sprites = window.OETR && window.OETR.Sprites;
     if (Sprites && Sprites.drawPixelSprite && Sprites.drawPixelSprite(ctx, 'prop_poste_urbano', 0, 2, 48, 96, 0.5, 0.96)) {
-      ctx.fillStyle = `rgba(254, 240, 138, ${glow * 0.22})`;
-      ctx.beginPath(); ctx.arc(10, -78, 16, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       return;
     }
@@ -254,11 +344,28 @@
     // Braço + luminária
     ctx.fillStyle = '#334155';
     ctx.fillRect(-2, -35, 12, 3);
-    ctx.fillStyle = `rgba(254, 240, 138, ${glow * 0.22})`;
-    ctx.beginPath(); ctx.arc(9, -31, 14, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fef08a';
     ctx.fillRect(6, -33, 6, 3.5);
     ctx.restore();
+  }
+
+  function drawStreetLampGlow(ctx, x, y, t) {
+    const glow = 0.72 + 0.14 * Math.sin(t * 3 + x);
+    const Sprites = window.OETR && window.OETR.Sprites;
+    const hasProp = !!(Sprites && Sprites.getPropImage && Sprites.getPropImage('prop_poste_urbano'));
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.fillStyle = `rgba(254, 240, 138, ${glow * 0.22})`;
+    ctx.beginPath();
+    if (hasProp) ctx.arc(10, -78, 16, 0, Math.PI * 2);
+    else ctx.arc(9, -31, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStreetLamp(ctx, x, y, t) {
+    drawStreetLampStatic(ctx, x, y);
+    drawStreetLampGlow(ctx, x, y, t);
   }
 
   function drawHydrant(ctx, x, y) {
@@ -472,10 +579,7 @@
   }
 
   // ==================== 1) RIO VERMELHO — SALA DA RAC ====================
-  function drawRioVermelho(ctx, state, t) {
-    const isAlert = state.modernizaAlert;
-    const isFinal = state.allMissionsDone;
-
+  function drawRioVermelhoStatic(ctx, isAlert, isFinal, doorUnlocked) {
     // Piso madeira texturizada + corredor em porcelanato
     ctx.fillStyle = getPattern('wood', ctx);
     ctx.fillRect(0, 82, 595, H - 82);
@@ -527,8 +631,7 @@
     ctx.fillRect(606, 82, 10, 118);
     ctx.fillRect(606, 288, 10, H - 288);
 
-    // Janela com vista para o mar + feixe de sol suave entrando na sala!
-    drawWindowOcean(ctx, 28, 14, 134, 48, t);
+    // Feixe de sol suave entrando na sala pela janela
     ctx.save();
     ctx.fillStyle = 'rgba(254, 249, 195, 0.12)';
     ctx.beginPath();
@@ -543,18 +646,7 @@
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    if (isAlert && !isFinal) {
-      const flash = Math.sin(t * 14) > 0;
-      ctx.fillStyle = flash ? '#991b1b' : '#7c2d12';
-      ctx.fillRect(213, 13, 194, 50);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('⚠ 1º SEM: EFEITO DOMINÓ', 310, 33);
-      ctx.fillStyle = '#fed7aa';
-      ctx.font = 'bold 8.5px monospace';
-      ctx.fillText('DL + TRANSIÇÃO → VIRADA!', 310, 50);
-    } else {
+    if (!(isAlert && !isFinal)) {
       ctx.fillStyle = '#052e16';
       ctx.fillRect(213, 13, 194, 50);
       const bars = isFinal ? [34, 38, 41, 43, 44] : [20, 25, 29, 31, 35];
@@ -598,7 +690,7 @@
     ctx.fillStyle = '#bae6fd';
     ctx.fillText('GERÊNCIA DE REDES E RAMAIS', 700, 49);
 
-    // Cantinho do Café com balcão 3D + cafeteira + vapor
+    // Cantinho do Café com balcão 3D + cafeteira
     ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
     ctx.fillRect(28, 124, 68, 8);
     ctx.fillStyle = '#78350f';
@@ -613,11 +705,6 @@
     ctx.fillStyle = '#ef4444'; ctx.fillRect(44, 84, 5, 4);
     ctx.fillStyle = '#92400e'; ctx.fillRect(46, 94, 13, 10);
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(72, 97, 10, 9);
-    // Vapor animado
-    const steam = (t * 16) % 12;
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.beginPath(); ctx.arc(52, 74 - steam, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(57, 77 - ((steam + 6) % 12), 2.5, 0, Math.PI * 2); ctx.fill();
 
     // Cadeiras corporativas ao redor da mesa da RAC
     [[196, 162], [410, 162], [196, 304], [410, 304]].forEach(([cx, cy]) => {
@@ -660,17 +747,7 @@
       ctx.fillRect(lx + 3, ly + 3, 20, 11);
     });
 
-    if (isFinal && !state.hasNotaTecnica) {
-      const glow = 0.5 + 0.5 * Math.sin(t * 7);
-      const rg = ctx.createRadialGradient(304, 228, 6, 304, 228, 42 + glow * 8);
-      rg.addColorStop(0, `rgba(250, 204, 21, ${0.55 + glow * 0.25})`);
-      rg.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath(); ctx.arc(304, 228, 42 + glow * 8, 0, Math.PI * 2); ctx.fill();
-    }
-
     // Porta Dupla da Sala da Assessoria
-    const doorUnlocked = state.hasNotaTecnica;
     ctx.fillStyle = doorUnlocked ? '#ca8a04' : '#475569';
     ctx.fillRect(770, 194, 30, 98);
     ctx.fillStyle = doorUnlocked ? '#fef08a' : '#64748b';
@@ -689,6 +766,51 @@
     drawPlantPot(ctx, 36, 400);
     drawPlantPot(ctx, 550, 108);
     drawPlantPot(ctx, 550, 402);
+  }
+
+  function drawRioVermelho(ctx, state, t) {
+    const isAlert = !!state.modernizaAlert;
+    const isFinal = !!state.allMissionsDone;
+    const doorUnlocked = !!state.hasNotaTecnica;
+
+    drawCachedStaticLayer(
+      ctx,
+      'rio_vermelho',
+      `a=${isAlert ? 1 : 0}|f=${isFinal ? 1 : 0}|d=${doorUnlocked ? 1 : 0}`,
+      (offCtx) => drawRioVermelhoStatic(offCtx, isAlert, isFinal, doorUnlocked)
+    );
+
+    // Janela animada com vista para o mar
+    drawWindowOcean(ctx, 28, 14, 134, 48, t);
+
+    // Telão piscante no alerta
+    if (isAlert && !isFinal) {
+      const flash = Math.sin(t * 14) > 0;
+      ctx.fillStyle = flash ? '#991b1b' : '#7c2d12';
+      ctx.fillRect(213, 13, 194, 50);
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚠ 1º SEM: EFEITO DOMINÓ', 310, 33);
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = 'bold 8.5px monospace';
+      ctx.fillText('DL + TRANSIÇÃO → VIRADA!', 310, 50);
+    }
+
+    // Vapor animado do café
+    const steam = (t * 16) % 12;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.arc(52, 74 - steam, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(57, 77 - ((steam + 6) % 12), 2.5, 0, Math.PI * 2); ctx.fill();
+
+    if (isFinal && !state.hasNotaTecnica) {
+      const glow = 0.5 + 0.5 * Math.sin(t * 7);
+      const rg = ctx.createRadialGradient(304, 228, 6, 304, 228, 42 + glow * 8);
+      rg.addColorStop(0, `rgba(250, 204, 21, ${0.55 + glow * 0.25})`);
+      rg.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(304, 228, 42 + glow * 8, 0, Math.PI * 2); ctx.fill();
+    }
 
     // Luz de alerta do Moderniza
     if (isAlert && !isFinal) {
@@ -759,7 +881,7 @@
     ctx.restore();
   }
 
-  function drawOverworld(ctx, state, t, selectedId, opts = {}) {
+  function drawOverworldBgStatic(ctx, opts) {
     const oetrRoot = (typeof window !== 'undefined' ? window : globalThis).OETR;
     const bg = oetrRoot && oetrRoot.Sprites && oetrRoot.Sprites.getBgImage && oetrRoot.Sprites.getBgImage('overworld');
     if (bg) {
@@ -799,15 +921,6 @@
         ctx.fillStyle = rightFade;
         ctx.fillRect(W - 26, 0, 26, H);
       }
-
-      // Brilhos cintilantes sutis apenas sobre água livre
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
-      OVERWORLD_SEA_SPARKLES.forEach(([sx, sy], i) => {
-        const alpha = Math.max(0, Math.sin(t * 3.2 + i * 1.15));
-        if (alpha > 0.52) {
-          ctx.fillRect(sx, sy, 6, 2);
-        }
-      });
     } else {
       // Fallback procedural caso a imagem ainda esteja carregando
       const seaGrad = ctx.createLinearGradient(0, 0, 0, H);
@@ -830,6 +943,43 @@
     ctx.fillText('BAÍA DE TODOS OS SANTOS', 28, 98);
     ctx.fillText('OCEANO ATLÂNTICO', 624, 352);
     ctx.restore();
+
+    // Placa de título do mapa (Desktop)
+    if (!opts.skipTitlePlate) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.beginPath(); ctx.roundRect(14, 12, 268, 34, 9); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 12.5px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('MAPA OPERACIONAL — SALVADOR', 26, 29.5);
+      ctx.restore();
+    }
+  }
+
+  function drawOverworld(ctx, state, t, selectedId, opts = {}) {
+    const oetrRoot = (typeof window !== 'undefined' ? window : globalThis).OETR;
+    const bg = oetrRoot && oetrRoot.Sprites && oetrRoot.Sprites.getBgImage && oetrRoot.Sprites.getBgImage('overworld');
+    drawCachedStaticLayer(
+      ctx,
+      'overworld_bg',
+      `seam=${opts.seamlessEdges ? 1 : 0}|notitle=${opts.skipTitlePlate ? 1 : 0}|bg=${bg ? 1 : 0}`,
+      (offCtx) => drawOverworldBgStatic(offCtx, opts),
+      { smoothBlit: true }
+    );
+
+    if (bg) {
+      // Brilhos cintilantes sutis apenas sobre água livre
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+      OVERWORLD_SEA_SPARKLES.forEach(([sx, sy], i) => {
+        const alpha = Math.max(0, Math.sin(t * 3.2 + i * 1.15));
+        if (alpha > 0.52) {
+          ctx.fillRect(sx, sy, 6, 2);
+        }
+      });
+    }
 
     // Rotas tracejadas curvas sem cruzamento em X (1 Bolandeira -> 2 Pirajá -> 3 Federação -> 4 Cabula -> Rio Vermelho)
     OVERWORLD_ROUTE_CURVES.forEach(([aId, bId, cpx, cpy, doneKey]) => {
@@ -972,20 +1122,6 @@
       }
     });
 
-    // Placa de título do mapa (Desktop)
-    if (!opts.skipTitlePlate) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.beginPath(); ctx.roundRect(14, 12, 268, 34, 9); ctx.fill();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = '800 12.5px "Segoe UI", system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('MAPA OPERACIONAL — SALVADOR', 26, 29.5);
-      ctx.restore();
-    }
-
     // Painel panorâmico de roteiro no Retrato Mobile (evita faixas vazias e orienta toque)
     if (opts.portraitMode) {
       ctx.save();
@@ -1059,7 +1195,7 @@
   }
 
   // ==================== 3) BOLANDEIRA — CONSÓRCIO BOLANDEIRA / HIDROJATO ====================
-  function drawBolandeira(ctx, state, t, mgState) {
+  function drawBolandeiraStatic(ctx, allClean, hasPartial) {
     // Calçadas em pavimento 16-bit real (lajotas de concreto)
     ctx.fillStyle = getPattern('sidewalk', ctx);
     ctx.fillRect(0, 0, W, H);
@@ -1099,8 +1235,7 @@
       ctx.fillRect(x, 214, 26, 4);
     }
 
-    // Tubulação sob o asfalto (corte técnico com sombra + fluxo vivo azul ao lavar)
-    const allClean = state.completed.bolandeira || (mgState && mgState.cleanedCount >= 5);
+    // Tubulação sob o asfalto (corte técnico com sombra + cor base)
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
     ctx.lineWidth = allClean ? 16 : 12;
     ctx.lineCap = 'round';
@@ -1110,23 +1245,9 @@
     ctx.moveTo(170, 265); ctx.lineTo(620, 265);
     ctx.stroke();
 
-    ctx.strokeStyle = allClean ? '#0284c7' : (mgState && mgState.cleanedCount > 0 ? '#0ea5e9' : '#78350f');
+    ctx.strokeStyle = allClean ? '#0284c7' : (hasPartial ? '#0ea5e9' : '#78350f');
     ctx.lineWidth = allClean ? 11 : 7;
     ctx.stroke();
-
-    if (allClean) {
-      ctx.save();
-      ctx.strokeStyle = '#bae6fd';
-      ctx.lineWidth = 4;
-      ctx.setLineDash([14, 14]);
-      ctx.lineDashOffset = -t * 50;
-      ctx.beginPath();
-      ctx.moveTo(110, 175); ctx.lineTo(680, 175);
-      ctx.moveTo(362, 175); ctx.lineTo(362, 392);
-      ctx.moveTo(170, 265); ctx.lineTo(620, 265);
-      ctx.stroke();
-      ctx.restore();
-    }
 
     // Praça arborizada inferior direita com coqueiros, arbustos e canteiro
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
@@ -1136,12 +1257,10 @@
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.stroke();
     drawBushCluster(ctx, 560, 405, 32);
     drawBushCluster(ctx, 645, 344, 28);
-    drawPalmTree(ctx, 502, 380, t, 0.9);
-    drawPalmTree(ctx, 738, 395, t + 1.5, 0.9);
 
-    // Mobiliário urbano (postes e hidrante) sem obstruir fachadas nem a área de jogo
-    drawStreetLamp(ctx, 18, 326, t);
-    drawStreetLamp(ctx, 444, 322, t + 1.2);
+    // Mobiliário urbano estático (postes e hidrante)
+    drawStreetLampStatic(ctx, 18, 326);
+    drawStreetLampStatic(ctx, 444, 322);
     drawHydrant(ctx, 268, 322);
 
     // Cones de sinalização detalhados
@@ -1154,6 +1273,38 @@
       ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 4.2, cy - 5, 8.4, 3);
     });
+  }
+
+  function drawBolandeira(ctx, state, t, mgState) {
+    const allClean = !!(state.completed.bolandeira || (mgState && mgState.cleanedCount >= 5));
+    const hasPartial = !!(mgState && mgState.cleanedCount > 0);
+
+    drawCachedStaticLayer(
+      ctx,
+      'bolandeira',
+      `clean=${allClean ? 1 : 0}|part=${hasPartial ? 1 : 0}`,
+      (offCtx) => drawBolandeiraStatic(offCtx, allClean, hasPartial)
+    );
+
+    if (allClean) {
+      ctx.save();
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([14, 14]);
+      ctx.lineDashOffset = -t * 50;
+      ctx.beginPath();
+      ctx.moveTo(110, 175); ctx.lineTo(680, 175);
+      ctx.moveTo(362, 175); ctx.lineTo(362, 392);
+      ctx.moveTo(170, 265); ctx.lineTo(620, 265);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawPalmTree(ctx, 502, 380, t, 0.9);
+    drawPalmTree(ctx, 738, 395, t + 1.5, 0.9);
+    drawStreetLampGlow(ctx, 18, 326, t);
+    drawStreetLampGlow(ctx, 444, 322, t + 1.2);
 
     // Caminhão Hidrojato do Consórcio Bolandeira
     window.OETR.Sprites.drawTruck(ctx, 118, 372, 'barcino', t, 1);
@@ -1172,9 +1323,7 @@
   }
 
   // ==================== 4) PIRAJÁ — LADEIRAS / HYDROSSISTEM ====================
-  function drawPiraja(ctx, state, t) {
-    const done = state.completed.piraja;
-
+  function drawPirajaStatic(ctx, done) {
     // Patamares de vegetação em declive com bordas de pedra
     ctx.fillStyle = getPattern('grass', ctx);
     ctx.fillRect(0, 0, W, H);
@@ -1251,12 +1400,10 @@
     drawBahianHouse(ctx, 340, 10, 92, 66, '#f472b6', '#9d174d');
     drawBahianHouse(ctx, 444, 10, 92, 66, '#2dd4bf', '#115e59');
 
-    // Arbustos e coqueiros da encosta
+    // Arbustos e poste estático
     drawBushCluster(ctx, 640, 210, 32);
     drawBushCluster(ctx, 26, 405, 30);
-    drawPalmTree(ctx, 738, 128, t, 0.95);
-    drawPalmTree(ctx, 74, 310, t + 1, 0.85);
-    drawStreetLamp(ctx, 560, 260, t + 0.5);
+    drawStreetLampStatic(ctx, 560, 260);
 
     // Tubulação mestre descendo a ladeira
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
@@ -1268,10 +1415,41 @@
     ctx.lineWidth = 9.5;
     ctx.stroke();
 
+    // Painel Tático da Rede (Hydrossistem) com eletroduto
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(626, 174, 8, 22);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.fillRect(588, 122, 92, 58);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.roundRect(584, 116, 92, 58, 8); ctx.fill();
+    ctx.strokeStyle = done ? '#4ade80' : '#22d3ee'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#67e8f9';
+    ctx.font = '800 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('HYDROSSISTEM', 630, 136);
+    ctx.fillStyle = done ? '#4ade80' : '#fde047';
+    ctx.fillText(done ? 'IVRE: OK ✓' : 'GIRA-CANOS', 630, 152);
+  }
+
+  function drawPiraja(ctx, state, t) {
+    const done = !!state.completed.piraja;
+
+    drawCachedStaticLayer(
+      ctx,
+      'piraja',
+      `done=${done ? 1 : 0}`,
+      (offCtx) => drawPirajaStatic(offCtx, done)
+    );
+
+    drawPalmTree(ctx, 738, 128, t, 0.95);
+    drawPalmTree(ctx, 74, 310, t + 1, 0.85);
+    drawStreetLampGlow(ctx, 560, 260, t + 0.5);
+
     if (done) {
       ctx.save();
       ctx.strokeStyle = '#bae6fd';
       ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
       ctx.setLineDash([12, 12]);
       ctx.lineDashOffset = -t * 54;
       ctx.beginPath(); ctx.moveTo(115, 145); ctx.lineTo(665, 378); ctx.stroke();
@@ -1287,21 +1465,7 @@
       ctx.fillText('⚠ EXTRAVASAMENTO', 655, 389);
     }
 
-    // Painel Tático da Rede (Hydrossistem) com LEDs e eletroduto
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(626, 174, 8, 22);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-    ctx.fillRect(588, 122, 92, 58);
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath(); ctx.roundRect(584, 116, 92, 58, 8); ctx.fill();
-    ctx.strokeStyle = done ? '#4ade80' : '#22d3ee'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#67e8f9';
-    ctx.font = '800 9px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('HYDROSSISTEM', 630, 136);
-    ctx.fillStyle = done ? '#4ade80' : '#fde047';
-    ctx.fillText(done ? 'IVRE: OK ✓' : 'GIRA-CANOS', 630, 152);
-    // LEDs piscando
+    // LEDs piscando no painel
     ctx.fillStyle = (Math.sin(t * 8) > 0) ? '#22c55e' : '#065f46';
     ctx.fillRect(596, 160, 5, 5);
     ctx.fillStyle = done ? '#22c55e' : ((Math.sin(t * 10) > 0) ? '#f97316' : '#7c2d12');
@@ -1315,7 +1479,7 @@
   }
 
   // ==================== 5) FEDERAÇÃO — REDES & RAMAIS (ISE) ====================
-  function drawFederacao(ctx, state, t) {
+  function drawFederacaoStatic(ctx, done) {
     // Calçadas em pavimento concreto 16-bit (zero xadrez)
     ctx.fillStyle = getPattern('sidewalk', ctx);
     ctx.fillRect(0, 0, W, H);
@@ -1344,7 +1508,7 @@
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
     ctx.lineWidth = 12;
     ctx.beginPath(); ctx.moveTo(28, 225); ctx.lineTo(772, 225); ctx.stroke();
-    ctx.strokeStyle = state.completed.federacao ? '#38bdf8' : 'rgba(249, 115, 22, 0.85)';
+    ctx.strokeStyle = done ? '#38bdf8' : 'rgba(249, 115, 22, 0.85)';
     ctx.lineWidth = 7;
     ctx.stroke();
 
@@ -1357,12 +1521,10 @@
     ];
     topHouses.forEach(h => {
       drawBahianHouse(ctx, h.x, 8, 122, 88, h.c, h.r, h.name);
-      // Tubo de ramal predial com sombra + registro
       ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(h.x + 60, 96); ctx.lineTo(h.x + 60, 126); ctx.stroke();
       ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 3;
       ctx.stroke();
-      // Caixa de inspeção com colar de alvenaria
       ctx.fillStyle = '#475569';
       ctx.beginPath(); ctx.roundRect(h.x + 47, 118, 26, 21, 5); ctx.fill();
       ctx.fillStyle = '#1d4ed8';
@@ -1387,9 +1549,6 @@
     ctx.textAlign = 'center';
     ctx.fillText('BASE CONSÓRCIO EL — FEDERAÇÃO', 165, 358);
 
-    window.OETR.Sprites.drawTruck(ctx, 88, 402, 'rede', t, 1);
-    window.OETR.Sprites.drawTruck(ctx, 232, 402, 'ramal', t, 1);
-
     // Casinhas inferiores à direita
     drawBahianHouse(ctx, 400, 348, 122, 88, '#f472b6', '#9d174d', 'CASA 201');
     drawBahianHouse(ctx, 585, 348, 122, 88, '#facc15', '#a16207', 'CASA 202');
@@ -1405,9 +1564,8 @@
       ctx.fillStyle = '#dbeafe'; ctx.fillRect(bx + 5, 319, 12, 7);
     });
 
-    drawStreetLamp(ctx, 355, 144, t);
+    drawStreetLampStatic(ctx, 355, 144);
     drawHydrant(ctx, 344, 318);
-    drawPalmTree(ctx, 756, 392, t, 0.85);
 
     // Legendas didáticas em pílulas legíveis
     ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
@@ -1421,8 +1579,23 @@
     ctx.fillText('🟠 VIA CENTRAL = REDES', 16, 286);
   }
 
+  function drawFederacao(ctx, state, t) {
+    const done = !!state.completed.federacao;
+    drawCachedStaticLayer(
+      ctx,
+      'federacao',
+      `done=${done ? 1 : 0}`,
+      (offCtx) => drawFederacaoStatic(offCtx, done)
+    );
+
+    window.OETR.Sprites.drawTruck(ctx, 88, 402, 'rede', t, 1);
+    window.OETR.Sprites.drawTruck(ctx, 232, 402, 'ramal', t, 1);
+    drawStreetLampGlow(ctx, 355, 144, t);
+    drawPalmTree(ctx, 756, 392, t, 0.85);
+  }
+
   // ==================== 6) CABULA — LINHA EXPRESSA DA SS (IRE) ====================
-  function drawCabula(ctx, state, t, mgState) {
+  function drawCabulaStatic(ctx) {
     // Calçadas 16-bit em concreto polido (sem xadrez)
     ctx.fillStyle = getPattern('sidewalk', ctx);
     ctx.fillRect(0, 0, W, H);
@@ -1458,15 +1631,13 @@
     for (let y = 195; y < 285; y += 18) ctx.fillRect(250, y, 22, 9);
     for (let y = 195; y < 285; y += 18) ctx.fillRect(516, y, 22, 9);
 
-    // Praça arborizada inferior esquerda com arbustos e coqueiros
+    // Praça arborizada inferior esquerda com arbustos
     ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
     ctx.beginPath(); ctx.roundRect(24, 317, 230, 118, 12); ctx.fill();
     ctx.fillStyle = getPattern('grass', ctx);
     ctx.beginPath(); ctx.roundRect(22, 314, 230, 118, 12); ctx.fill();
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.stroke();
     drawBushCluster(ctx, 118, 396, 30);
-    drawPalmTree(ctx, 56, 400, t, 0.85);
-    drawPalmTree(ctx, 212, 404, t + 1.2, 0.85);
     ctx.fillStyle = '#14532d';
     ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -1492,8 +1663,16 @@
       }
     }
 
-    drawStreetLamp(ctx, 538, 180, t);
+    drawStreetLampStatic(ctx, 538, 180);
     drawHydrant(ctx, 436, 316);
+  }
+
+  function drawCabula(ctx, state, t, mgState) {
+    drawCachedStaticLayer(ctx, 'cabula', 'base', (offCtx) => drawCabulaStatic(offCtx));
+
+    drawPalmTree(ctx, 56, 400, t, 0.85);
+    drawPalmTree(ctx, 212, 404, t + 1.2, 0.85);
+    drawStreetLampGlow(ctx, 538, 180, t);
 
     // 1) POLO TERMINAL DA SS (Esquerda) com console estilizado e beacon pulsante
     const termActive = mgState && mgState.step === 0;
@@ -1573,7 +1752,7 @@
   }
 
   // ==================== 7) SALA DA ASSESSORIA (ARENA DO BOSS) ====================
-  function drawAssessoria(ctx, state, t, bossActive) {
+  function drawAssessoriaStatic(ctx, bossActive) {
     // Piso executivo oficial 64x64 (tile_piso_escritorio.png com fallback procedural)
     ctx.fillStyle = getPattern('office', ctx);
     ctx.fillRect(0, 82, W, H - 82);
@@ -1642,14 +1821,13 @@
     ctx.textAlign = 'center';
     ctx.fillText('ARQUIVO OETR', 88, 9.5);
 
-    // Relógio de parede + quadro costeiro (laterais direitas visíveis sempre)
+    // Relógio de parede (mostrador e ponteiro das horas estáticos)
     ctx.fillStyle = '#451a03';
     ctx.beginPath(); ctx.arc(690, 34, 18, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath(); ctx.arc(690, 34, 14, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(690, 34); ctx.lineTo(690, 25); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(690, 34); ctx.lineTo(690 + Math.cos(t * 1.5) * 9, 34 + Math.sin(t * 1.5) * 9); ctx.stroke();
 
     // Quadro institucional (oculto quando a barra do Boss ocupa o centro-topo)
     if (!bossActive) {
@@ -1684,7 +1862,6 @@
     drawPlantPot(ctx, 762, 402);
 
     // Mesa Executiva do Assessor (boss_mesa_executiva.png 84x150 na lateral direita + fallback procedural)
-    const glow = 0.5 + 0.5 * Math.sin(t * 7);
     ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
     ctx.beginPath(); ctx.roundRect(644, 174, 84, 148, 8); ctx.fill();
     const drewDesk = SpritesAssessoria && SpritesAssessoria.drawPixelSprite &&
@@ -1713,15 +1890,30 @@
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(667, 247, 14, 5);
     }
+  }
+
+  function drawAssessoria(ctx, state, t, bossActive) {
+    const isBoss = !!bossActive;
+    drawCachedStaticLayer(
+      ctx,
+      'assessoria',
+      `boss=${isBoss ? 1 : 0}`,
+      (offCtx) => drawAssessoriaStatic(offCtx, isBoss)
+    );
+
+    // Ponteiro animado do relógio
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(690, 34); ctx.lineTo(690 + Math.cos(t * 1.5) * 9, 34 + Math.sin(t * 1.5) * 9); ctx.stroke();
 
     // Aura dourada pulsante do protocolo na mesa
+    const glow = 0.5 + 0.5 * Math.sin(t * 7);
     const rg = ctx.createRadialGradient(679, 242, 4, 679, 242, 28 + glow * 5);
     rg.addColorStop(0, `rgba(250, 204, 21, ${0.42 + glow * 0.2})`);
     rg.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = rg;
     ctx.beginPath(); ctx.arc(679, 242, 28 + glow * 5, 0, Math.PI * 2); ctx.fill();
 
-    if (bossActive) {
+    if (isBoss) {
       ctx.strokeStyle = `rgba(250, 204, 21, ${0.55 + glow * 0.45})`;
       ctx.lineWidth = 3;
       ctx.setLineDash([6, 6]);
@@ -1738,11 +1930,19 @@
   function drawCelebration(ctx, t, isTitle = false) {
     const bg = window.OETR.Sprites.getBgImage && window.OETR.Sprites.getBgImage('title');
     if (bg) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(bg, 0, 0, W, H);
-      ctx.restore();
+      drawCachedStaticLayer(
+        ctx,
+        'celebration_bg',
+        'title_bg',
+        (offCtx) => {
+          offCtx.save();
+          offCtx.imageSmoothingEnabled = true;
+          if ('imageSmoothingQuality' in offCtx) offCtx.imageSmoothingQuality = 'high';
+          offCtx.drawImage(bg, 0, 0, W, H);
+          offCtx.restore();
+        },
+        { smoothBlit: true }
+      );
       // Leve cintilação dourada nas águas do pôr do sol
       ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
       for (let i = 0; i < 12; i++) {
@@ -1909,6 +2109,7 @@
     W,
     H,
     OVERWORLD_NODES,
+    clearStaticCache,
     getOverworldPortraitChipAt,
     drawRioVermelho,
     drawOverworld,

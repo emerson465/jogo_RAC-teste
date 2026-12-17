@@ -85,6 +85,58 @@
 
   const VERSIONED_ROLES = new Set(['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'rafael', 'assessor']);
   let assetsLoadedOnce = false;
+  let assetReadyStamp = 0;
+
+  function bumpAssetReadyStamp() {
+    assetReadyStamp += 1;
+  }
+
+  function getAssetReadyStamp() {
+    return assetReadyStamp;
+  }
+
+  function isMobileSheetProfile() {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      return true;
+    }
+    return window.innerWidth <= 640;
+  }
+
+  function getMaxSheetWidth() {
+    return isMobileSheetProfile() ? 1024 : 2048;
+  }
+
+  function getImgWidth(im) {
+    if (!im) return 0;
+    return im.naturalWidth !== undefined ? im.naturalWidth : (im.width || 0);
+  }
+
+  function getImgHeight(im) {
+    if (!im) return 0;
+    return im.naturalHeight !== undefined ? im.naturalHeight : (im.height || 0);
+  }
+
+  function downscaleSheetIfNeeded(im) {
+    if (typeof document === 'undefined' || !im) return null;
+    const nw = getImgWidth(im);
+    const nh = getImgHeight(im);
+    const maxW = getMaxSheetWidth();
+    if (nw <= 0 || nh <= 0 || nw <= maxW) return null;
+    const scale = maxW / nw;
+    const targetW = maxW;
+    const targetH = Math.max(1, Math.round(nh * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const cctx = canvas.getContext('2d');
+    if (!cctx) return null;
+    cctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in cctx) cctx.imageSmoothingQuality = 'high';
+    cctx.drawImage(im, 0, 0, targetW, targetH);
+    canvas._isDownscaledSheet = true;
+    return canvas;
+  }
 
   // Mapa multi-role de spritesheets animados (HD / sequenciais: idle, running, celebrate)
   const ROLE_ANIM_SHEETS = {
@@ -267,17 +319,40 @@
     },
   };
 
-  function loadImg(src) {
+  function loadImg(src, callbacks = null) {
     if (typeof Image === 'undefined') {
       return { src, complete: false, naturalWidth: 0, naturalHeight: 0 };
     }
     const im = new Image();
+    const onLoad = callbacks && callbacks.onLoad;
+    const onError = callbacks && callbacks.onError;
+    im.onload = () => {
+      bumpAssetReadyStamp();
+      if (onLoad) onLoad(im);
+    };
+    im.onerror = () => {
+      bumpAssetReadyStamp();
+      if (onError) onError(im);
+    };
     im.src = src;
+    // Suporte a MockImage síncrono em testes Node sem disparo automático de onload/onerror
+    if (im.complete) {
+      bumpAssetReadyStamp();
+      if (im.naturalWidth > 0) {
+        if (onLoad) onLoad(im);
+      } else if (onError) {
+        onError(im);
+      }
+    }
     return im;
   }
 
   function isImgReady(im) {
-    return !!(im && im.complete && im.naturalWidth > 0);
+    if (!im) return false;
+    if (im._isDownscaledSheet || (typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement)) {
+      return im.width > 0 && im.height > 0;
+    }
+    return !!(im.complete && getImgWidth(im) > 0);
   }
 
   const roleAnimImgs = {};
@@ -290,7 +365,14 @@
     assetsLoadedOnce = true;
     ASSET_SPRITES.forEach(k => {
       const ver = getAssetVersionForRole(k);
-      sheetImgs[k] = loadImg(`assets/spritesheets/${k}_sheet.png${ver}`);
+      sheetImgs[k] = loadImg(`assets/spritesheets/${k}_sheet.png${ver}`, {
+        onLoad: (im) => {
+          const prepared = downscaleSheetIfNeeded(im);
+          if (prepared) {
+            sheetImgs[k] = prepared;
+          }
+        },
+      });
       spriteImgs[k] = loadImg(`assets/sprites/${k}.png${ver}`);
     });
     Object.keys(ROLE_ANIM_SHEETS).forEach(role => {
@@ -298,11 +380,31 @@
       const modes = ROLE_ANIM_SHEETS[role];
       Object.keys(modes).forEach(mode => {
         const spec = modes[mode];
-        roleAnimImgs[role][mode] = {
-          primary: loadImg(spec.src),
-          fallback: spec.fallbackSrc ? loadImg(spec.fallbackSrc) : null,
+        const entry = {
+          primary: null,
+          fallback: null,
+          prepared: null,
+          downscaled: false,
+          fallbackRequested: false,
           spec,
         };
+        const triggerFallback = () => {
+          if (entry.fallbackRequested || !spec.fallbackSrc) return;
+          entry.fallbackRequested = true;
+          entry.fallback = loadImg(spec.fallbackSrc);
+        };
+        roleAnimImgs[role][mode] = entry;
+        entry.primary = loadImg(spec.src, {
+          onLoad: (im) => {
+            const prepared = downscaleSheetIfNeeded(im);
+            if (prepared) {
+              entry.prepared = prepared;
+              entry.downscaled = true;
+              entry.primary = null;
+            }
+          },
+          onError: triggerFallback,
+        });
       });
     });
     ASSET_TRUCKS.forEach(k => { truckImgs[k] = loadImg(`assets/sprites/truck_${k}.png`); });
@@ -343,11 +445,25 @@
     if (!mode || !roleImgs[mode]) return null;
 
     const entry = roleImgs[mode];
+    if (entry.prepared && isImgReady(entry.prepared)) {
+      return { mode, sheet: entry.prepared, spec: entry.spec, isFallback: false, isDownscaled: entry.downscaled };
+    }
     if (isImgReady(entry.primary)) {
-      return { mode, sheet: entry.primary, spec: entry.spec, isFallback: false };
+      const prepared = downscaleSheetIfNeeded(entry.primary);
+      if (prepared) {
+        entry.prepared = prepared;
+        entry.downscaled = true;
+        entry.primary = null;
+        return { mode, sheet: prepared, spec: entry.spec, isFallback: false, isDownscaled: true };
+      }
+      return { mode, sheet: entry.primary, spec: entry.spec, isFallback: false, isDownscaled: false };
+    }
+    if (entry.primary && entry.primary.complete && getImgWidth(entry.primary) === 0 && !entry.fallbackRequested && entry.spec.fallbackSrc) {
+      entry.fallbackRequested = true;
+      entry.fallback = loadImg(entry.spec.fallbackSrc);
     }
     if (entry.fallback && isImgReady(entry.fallback)) {
-      return { mode, sheet: entry.fallback, spec: entry.spec, isFallback: true };
+      return { mode, sheet: entry.fallback, spec: entry.spec, isFallback: true, isDownscaled: false };
     }
     return null;
   }
@@ -549,11 +665,14 @@
     const animSpec = resolvedAnim ? resolvedAnim.spec : null;
 
     if (isImgReady(sheet)) {
-      const isHdSheet = sheet.naturalWidth >= 1024 && sheet.naturalWidth % 8 === 0;
-      const cellW = isHdSheet ? sheet.naturalWidth / 8 : 64;
+      const sheetW = getImgWidth(sheet);
+      const sheetH = getImgHeight(sheet);
+      const isDownscaled = !!(sheet && sheet._isDownscaledSheet);
+      const isHdSheet = sheetW >= 1024 && sheetW % 8 === 0;
+      const cellW = isHdSheet ? sheetW / 8 : 64;
       const cellH = isHdSheet ? Math.round(cellW * 1.5) : 96;
-      const maxCols = Math.max(1, Math.floor(sheet.naturalWidth / cellW));
-      const maxRows = Math.max(1, Math.floor(sheet.naturalHeight / cellH));
+      const maxCols = Math.max(1, Math.floor(sheetW / cellW));
+      const maxRows = Math.max(1, Math.floor(sheetH / cellH));
       let row = DIR_TO_ROW[dir] !== undefined ? DIR_TO_ROW[dir] : 0;
       let col = 0;
 
@@ -657,7 +776,11 @@
       }
       if (isHdSheet) {
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
+        if ('imageSmoothingQuality' in ctx) {
+          ctx.imageSmoothingQuality = isDownscaled
+            ? (isMobileSheetProfile() ? 'low' : 'medium')
+            : 'high';
+        }
       } else {
         ctx.imageSmoothingEnabled = false;
       }
@@ -2086,6 +2209,8 @@
     setPortraitImg,
     getBgImage,
     getPropImage,
+    getAssetReadyStamp,
+    getMaxSheetWidth,
     drawPixelSprite,
     drawTruck,
     drawPV,

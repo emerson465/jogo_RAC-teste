@@ -241,13 +241,12 @@
     };
     const onTouchStart = (e) => {
       if (performance.now() - lastPointerTs < 80) {
-        if (e.cancelable) e.preventDefault();
         return;
       }
       handler(e);
     };
     target.addEventListener('pointerdown', onPointerDown);
-    target.addEventListener('touchstart', onTouchStart, { passive: false });
+    target.addEventListener('touchstart', onTouchStart, { passive: true });
     return () => {
       target.removeEventListener('pointerdown', onPointerDown);
       target.removeEventListener('touchstart', onTouchStart);
@@ -274,7 +273,43 @@
     : { mode: 'desktop', sceneKind: 'celebration', isPortrait: false, isLandscapeMobile: false, isDesktop: true, isTouchDevice: initialTouch, dpr: 1, screenW: 800, screenH: 450, canvasW: 800, canvasH: 450, renderScaleX: 1, renderScaleY: 1, viewW: 800, viewH: 450, worldScale: 1 };
 
   let lastDesktopBandW = 0;
-  let lastTopBandCache = { badge: '', title: '', hint: '', showProgress: null, metric: '', pct: '', tone: '' };
+  let lastBandsLayoutKey = '';
+  let lastTopBandCache = { badge: null, title: null, hint: null, showProgress: null, metric: null, pct: null, tone: null };
+  let lastActionLabelCache = { label: null, bossText: null };
+  let lastShowBossControl = null;
+
+  function syncBossControlsVisibility(showBoss) {
+    if (!el.bossControls) return;
+    const next = !!showBoss;
+    if (lastShowBossControl !== next) {
+      el.bossControls.classList.toggle('hidden', !next);
+      lastShowBossControl = next;
+    }
+  }
+  let lastArcadeHudCache = {
+    clock: null, danger: null, score: null, combo: null, hot: null,
+    lives: null, trainingHidden: null, stage: null, goal: null,
+    antiStallHidden: null, antiStallPct: null,
+  };
+  let lastHudCache = {
+    inTitle: null, isArcadeUI: null, storyTrainingHidden: null,
+    showTouch: null, mgActive: null, showBoss: null, canBackMap: null,
+    loc: null, status: null, cls: null, obj: null, level: null, xpPct: null,
+    seals: { bolandeira: null, piraja: null, federacao: null, cabula: null },
+  };
+  let vpSyncRafId = 0;
+  let vpSyncSnapPending = false;
+
+  function scheduleViewportSync(snapCamera = false) {
+    if (snapCamera) vpSyncSnapPending = true;
+    if (vpSyncRafId) return;
+    vpSyncRafId = requestAnimationFrame(() => {
+      vpSyncRafId = 0;
+      const snap = vpSyncSnapPending;
+      vpSyncSnapPending = false;
+      syncViewport(snap);
+    });
+  }
 
   function updateDesktopBandWidth() {
     if (!el.appShell || !vpLayout || !vpLayout.isDesktop || !el.stage) return;
@@ -291,15 +326,22 @@
   }
 
   function syncDesktopBandsLayout(layout) {
-    if (!el.appShell) return;
+    if (!el.appShell) return false;
     const isDesktop = !!(layout && layout.isDesktop);
     const inTitle = state.scene === 'TITLE';
     const showBands = isDesktop && !inTitle;
+    const compact = isDesktop && window.innerHeight <= 820;
+    const short = isDesktop && window.innerHeight <= 580;
+    const layoutKey = `${isDesktop ? 1 : 0}|${showBands ? 1 : 0}|${compact ? 1 : 0}|${short ? 1 : 0}`;
+    if (layoutKey === lastBandsLayoutKey) {
+      return false;
+    }
+    lastBandsLayoutKey = layoutKey;
 
     el.appShell.classList.toggle('desktop-mode', isDesktop);
     el.appShell.classList.toggle('mobile-mode', !isDesktop);
-    el.appShell.classList.toggle('desktop-compact', isDesktop && window.innerHeight <= 820);
-    el.appShell.classList.toggle('desktop-short', isDesktop && window.innerHeight <= 580);
+    el.appShell.classList.toggle('desktop-compact', compact);
+    el.appShell.classList.toggle('desktop-short', short);
 
     if (el.desktopTopBand) el.desktopTopBand.classList.toggle('hidden', !showBands);
     if (el.desktopBottomBand) el.desktopBottomBand.classList.toggle('hidden', !showBands);
@@ -316,6 +358,7 @@
     if (isDesktop) {
       updateDesktopBandWidth();
     }
+    return true;
   }
 
   function updateDesktopTopBand() {
@@ -491,32 +534,41 @@
   function syncViewport(snapCamera = false) {
     if (!Viewport) return;
     const isTouch = isCoarseTouchDevice();
+    const innerW = window.innerWidth;
+    const innerH = window.innerHeight;
+    const dpr = window.devicePixelRatio || 1;
     let rect = canvas.getBoundingClientRect();
     let next = Viewport.computeViewportLayout({
       cssW: rect.width >= 1 ? rect.width : 800,
       cssH: rect.height >= 1 ? rect.height : 450,
-      innerW: window.innerWidth,
-      innerH: window.innerHeight,
+      innerW,
+      innerH,
       scene: state.scene,
-      dpr: window.devicePixelRatio || 1,
+      dpr,
       isTouchDevice: isTouch,
     });
-    syncDesktopBandsLayout(next);
+    const bandsChanged = syncDesktopBandsLayout(next);
 
-    rect = canvas.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) {
+    if (bandsChanged) {
+      rect = canvas.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) {
+        vpLayout = next;
+        return;
+      }
+      next = Viewport.computeViewportLayout({
+        cssW: rect.width,
+        cssH: rect.height,
+        innerW,
+        innerH,
+        scene: state.scene,
+        dpr,
+        isTouchDevice: isTouch,
+      });
+    } else if (rect.width < 1 || rect.height < 1) {
       vpLayout = next;
       return;
     }
-    next = Viewport.computeViewportLayout({
-      cssW: rect.width,
-      cssH: rect.height,
-      innerW: window.innerWidth,
-      innerH: window.innerHeight,
-      scene: state.scene,
-      dpr: window.devicePixelRatio || 1,
-      isTouchDevice: isTouch,
-    });
+
     vpLayout = next;
     if (canvas.width !== next.canvasW || canvas.height !== next.canvasH) {
       canvas.width = next.canvasW;
@@ -699,9 +751,13 @@
       el.barkText.textContent = text;
       el.barkBanner.classList.remove('hidden');
       barkTimer = duration;
+      updateDesktopTopBand();
     },
     hideBark() {
-      el.barkBanner.classList.add('hidden');
+      if (!el.barkBanner.classList.contains('hidden')) {
+        el.barkBanner.classList.add('hidden');
+        updateDesktopTopBand();
+      }
       barkTimer = 0;
     },
     clearWalkTarget() {
@@ -711,11 +767,21 @@
       walkTarget = { x, y };
     },
     setActionLabel(lbl) {
-      el.btnAction.textContent = lbl || 'AÇÃO';
+      const nextLbl = lbl || 'AÇÃO';
+      if (lastActionLabelCache.label !== nextLbl) {
+        el.btnAction.textContent = nextLbl;
+        lastActionLabelCache.label = nextLbl;
+      }
       if (el.bossControls && el.btnBossAction) {
-        const showBoss = activeMinigame && activeMinigame.state && activeMinigame.state.name === 'boss' && !activeMinigame.state.delivered && !touchVisible && !!lbl;
-        el.bossControls.classList.toggle('hidden', !showBoss);
-        if (lbl) el.btnBossAction.textContent = `${lbl} [ESPAÇO]`;
+        const showBoss = !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'boss' && !activeMinigame.state.delivered && !touchVisible && !!lbl);
+        syncBossControlsVisibility(showBoss);
+        if (lbl) {
+          const bossTxt = `${lbl} [ESPAÇO]`;
+          if (lastActionLabelCache.bossText !== bossTxt) {
+            el.btnBossAction.textContent = bossTxt;
+            lastActionLabelCache.bossText = bossTxt;
+          }
+        }
       }
     },
     shake(mag, dur) {
@@ -1674,15 +1740,46 @@
     if (!arcadeRun || !el.arcadeHud) return;
     const st = arcadeRun.state;
     const stage = arcadeRun.getCurrentStage();
-    el.arcTimer.textContent = Arcade.formatClockMs(st.remainingMs);
-    el.arcTimer.classList.toggle('danger', st.remainingMs <= 15000);
-    el.arcScore.textContent = `${st.score} pts`;
+    const clockStr = Arcade.formatClockMs(st.remainingMs);
+    if (lastArcadeHudCache.clock !== clockStr) {
+      el.arcTimer.textContent = clockStr;
+      lastArcadeHudCache.clock = clockStr;
+    }
+    const isDanger = st.remainingMs <= 15000;
+    if (lastArcadeHudCache.danger !== isDanger) {
+      el.arcTimer.classList.toggle('danger', isDanger);
+      lastArcadeHudCache.danger = isDanger;
+    }
+    const scoreStr = `${st.score} pts`;
+    if (lastArcadeHudCache.score !== scoreStr) {
+      el.arcScore.textContent = scoreStr;
+      lastArcadeHudCache.score = scoreStr;
+    }
     const mult = arcadeRun.getComboMultiplier();
-    el.arcCombo.textContent = `x${mult.toFixed(1)}`;
-    el.arcCombo.classList.toggle('hot', st.comboIndex >= 2);
-    el.arcLives.textContent = '❤️'.repeat(st.lives) + '🖤'.repeat(Math.max(0, st.maxLives - st.lives));
-    el.arcTrainingBadge.classList.toggle('hidden', !(st.training || openedWithSceneParam));
-    el.arcStage.textContent = stage.shortTitle;
+    const comboStr = `x${mult.toFixed(1)}`;
+    if (lastArcadeHudCache.combo !== comboStr) {
+      el.arcCombo.textContent = comboStr;
+      lastArcadeHudCache.combo = comboStr;
+    }
+    const isHot = st.comboIndex >= 2;
+    if (lastArcadeHudCache.hot !== isHot) {
+      el.arcCombo.classList.toggle('hot', isHot);
+      lastArcadeHudCache.hot = isHot;
+    }
+    const livesStr = '❤️'.repeat(st.lives) + '🖤'.repeat(Math.max(0, st.maxLives - st.lives));
+    if (lastArcadeHudCache.lives !== livesStr) {
+      el.arcLives.textContent = livesStr;
+      lastArcadeHudCache.lives = livesStr;
+    }
+    const trainingHidden = !(st.training || openedWithSceneParam);
+    if (lastArcadeHudCache.trainingHidden !== trainingHidden) {
+      el.arcTrainingBadge.classList.toggle('hidden', trainingHidden);
+      lastArcadeHudCache.trainingHidden = trainingHidden;
+    }
+    if (lastArcadeHudCache.stage !== stage.shortTitle) {
+      el.arcStage.textContent = stage.shortTitle;
+      lastArcadeHudCache.stage = stage.shortTitle;
+    }
 
     let liveGoal = stage.goalText;
     if (activeMinigame && activeMinigame.state) {
@@ -1693,51 +1790,91 @@
       else if (mg.name === 'cabula') liveGoal = 'Meta: Terminal → Programação → Entrega SS';
       else if (mg.name === 'boss') liveGoal = 'Meta: Protocole 3/3 na mesa antes de 0:00!';
     }
-    el.arcGoal.textContent = liveGoal;
+    if (lastArcadeHudCache.goal !== liveGoal) {
+      el.arcGoal.textContent = liveGoal;
+      lastArcadeHudCache.goal = liveGoal;
+    }
 
-    el.arcAntistallWrap.classList.toggle('hidden', !stage.hasAntiStall);
+    const antiStallHidden = !stage.hasAntiStall;
+    if (lastArcadeHudCache.antiStallHidden !== antiStallHidden) {
+      el.arcAntistallWrap.classList.toggle('hidden', antiStallHidden);
+      lastArcadeHudCache.antiStallHidden = antiStallHidden;
+    }
     if (stage.hasAntiStall) {
       const pct = Math.min(100, Math.round((st.stageElapsedMs / Arcade.STAGE_ANTI_STALL_MS) * 100));
-      el.arcAntistallFill.style.width = `${pct}%`;
+      const pctStr = `${pct}%`;
+      if (lastArcadeHudCache.antiStallPct !== pctStr) {
+        el.arcAntistallFill.style.width = pctStr;
+        lastArcadeHudCache.antiStallPct = pctStr;
+      }
     }
   }
 
   function updateHUD() {
     const inTitle = state.scene === 'TITLE';
     const isArcadeUI = !!arcadeRun;
-    el.hudBar.classList.toggle('hidden', inTitle);
+    const prevInTitle = lastHudCache.inTitle;
+    const prevIsArcade = lastHudCache.isArcadeUI;
+    const prevShowTouch = lastHudCache.showTouch;
 
-    if (el.storyHudLeft) el.storyHudLeft.classList.toggle('hidden', isArcadeUI);
-    if (el.storyHudSeals) el.storyHudSeals.classList.toggle('hidden', isArcadeUI);
-    if (el.arcadeHud) el.arcadeHud.classList.toggle('hidden', !isArcadeUI);
-    if (el.btnInventory) el.btnInventory.classList.toggle('hidden', isArcadeUI);
-    if (el.storyTrainingBadge) el.storyTrainingBadge.classList.toggle('hidden', isArcadeUI || !openedWithSceneParam);
+    if (lastHudCache.inTitle !== inTitle) {
+      el.hudBar.classList.toggle('hidden', inTitle);
+      lastHudCache.inTitle = inTitle;
+    }
+    if (lastHudCache.isArcadeUI !== isArcadeUI) {
+      if (el.storyHudLeft) el.storyHudLeft.classList.toggle('hidden', isArcadeUI);
+      if (el.storyHudSeals) el.storyHudSeals.classList.toggle('hidden', isArcadeUI);
+      if (el.arcadeHud) el.arcadeHud.classList.toggle('hidden', !isArcadeUI);
+      if (el.btnInventory) el.btnInventory.classList.toggle('hidden', isArcadeUI);
+      lastHudCache.isArcadeUI = isArcadeUI;
+    }
+    const storyTrainingHidden = isArcadeUI || !openedWithSceneParam;
+    if (lastHudCache.storyTrainingHidden !== storyTrainingHidden) {
+      if (el.storyTrainingBadge) el.storyTrainingBadge.classList.toggle('hidden', storyTrainingHidden);
+      lastHudCache.storyTrainingHidden = storyTrainingHidden;
+    }
 
     const arcadeEnded = !!(arcadeRun && arcadeRun.state.status === 'finished');
     const isPirajaOverlay = !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'piraja');
     const isDirectTapScene = state.scene === 'OVERWORLD' || state.scene === 'EPILOGUE' || state.scene === 'CELEBRATION';
-    const showTouch = touchVisible && !inTitle && !arcadeEnded && !isPirajaOverlay && !dlgCurrent && !isDirectTapScene;
-    el.touchDeck.classList.toggle('hidden', !showTouch);
-    if (!showTouch) resetTouchInputState();
-    el.appShell.classList.toggle('has-touch-deck', showTouch);
-    el.stage.classList.toggle('mg-active', !!(activeMinigame && !isPirajaOverlay));
-    syncViewport(false);
+    const showTouch = !!(touchVisible && !inTitle && !arcadeEnded && !isPirajaOverlay && !dlgCurrent && !isDirectTapScene);
+    if (lastHudCache.showTouch !== showTouch) {
+      el.touchDeck.classList.toggle('hidden', !showTouch);
+      if (!showTouch) resetTouchInputState();
+      el.appShell.classList.toggle('has-touch-deck', showTouch);
+      lastHudCache.showTouch = showTouch;
+    }
+    const mgActive = !!(activeMinigame && !isPirajaOverlay);
+    if (lastHudCache.mgActive !== mgActive) {
+      el.stage.classList.toggle('mg-active', mgActive);
+      lastHudCache.mgActive = mgActive;
+    }
+
+    if (prevInTitle !== inTitle || prevIsArcade !== isArcadeUI || prevShowTouch !== showTouch) {
+      syncViewport(false);
+    }
     updateDesktopTopBand();
 
     if (el.bossControls) {
-      const showBoss = activeMinigame && activeMinigame.state && activeMinigame.state.name === 'boss' && !activeMinigame.state.delivered && !touchVisible;
-      el.bossControls.classList.toggle('hidden', !showBoss);
+      const showBoss = !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'boss' && !activeMinigame.state.delivered && !touchVisible);
+      syncBossControlsVisibility(showBoss);
     }
 
     if (isArcadeUI) {
-      el.btnOverworld.classList.add('hidden');
+      if (lastHudCache.canBackMap !== false) {
+        el.btnOverworld.classList.add('hidden');
+        lastHudCache.canBackMap = false;
+      }
       updateArcadeHUD();
       return;
     }
 
     // Botão de voltar ao mapa (visível nas 4 regiões fora de minigame ativo)
     const canBackMap = ['BOLANDEIRA', 'PIRAJA', 'FEDERACAO', 'CABULA'].includes(state.scene) && !activeMinigame;
-    el.btnOverworld.classList.toggle('hidden', !canBackMap);
+    if (lastHudCache.canBackMap !== canBackMap) {
+      el.btnOverworld.classList.toggle('hidden', !canBackMap);
+      lastHudCache.canBackMap = canBackMap;
+    }
 
     // Local, Status e Objetivo
     const META = {
@@ -1813,19 +1950,41 @@
       },
     }[state.scene] || { loc: 'OETR', status: '', cls: '', obj: '' };
 
-    el.hudLocal.textContent = META.loc;
-    el.hudStatus.textContent = META.status;
-    el.hudStatus.className = 'hud-pill hud-status ' + META.cls;
-    el.hudObjective.textContent = META.obj;
-    el.hudLevel.textContent = LEVELS[state.levelIndex];
-    if (el.hudXpFill) {
-      el.hudXpFill.style.width = `${Math.round((state.levelIndex / 5) * 100)}%`;
+    if (lastHudCache.loc !== META.loc) {
+      el.hudLocal.textContent = META.loc;
+      lastHudCache.loc = META.loc;
+    }
+    if (lastHudCache.status !== META.status) {
+      el.hudStatus.textContent = META.status;
+      lastHudCache.status = META.status;
+    }
+    if (lastHudCache.cls !== META.cls) {
+      el.hudStatus.className = 'hud-pill hud-status ' + META.cls;
+      lastHudCache.cls = META.cls;
+    }
+    if (lastHudCache.obj !== META.obj) {
+      el.hudObjective.textContent = META.obj;
+      lastHudCache.obj = META.obj;
+    }
+    const levelText = LEVELS[state.levelIndex];
+    if (lastHudCache.level !== levelText) {
+      el.hudLevel.textContent = levelText;
+      lastHudCache.level = levelText;
+    }
+    const xpPct = `${Math.round((state.levelIndex / 5) * 100)}%`;
+    if (el.hudXpFill && lastHudCache.xpPct !== xpPct) {
+      el.hudXpFill.style.width = xpPct;
+      lastHudCache.xpPct = xpPct;
     }
 
     // 4 Selos da Nota Técnica
     MISSION_ORDER.forEach(k => {
-      const node = document.getElementById(`seal-${k}`);
-      if (node) node.classList.toggle('done', !!state.completed[k]);
+      const done = !!state.completed[k];
+      if (lastHudCache.seals[k] !== done) {
+        const node = document.getElementById(`seal-${k}`);
+        if (node) node.classList.toggle('done', done);
+        lastHudCache.seals[k] = done;
+      }
     });
   }
 
@@ -2251,7 +2410,7 @@
 
     if (barkTimer > 0) {
       barkTimer -= dt;
-      if (barkTimer <= 0) el.barkBanner.classList.add('hidden');
+      if (barkTimer <= 0) gameAPI.hideBark();
     }
 
     // Partículas e textos flutuantes
@@ -2295,6 +2454,9 @@
     if (arcadeRun) {
       tickArcadeFromWallClock();
       updateCamera(dt);
+      if (vpLayout && vpLayout.isDesktop && state.scene !== 'TITLE') {
+        updateDesktopTopBand();
+      }
       return;
     }
 
@@ -2338,6 +2500,9 @@
         player.running = false;
       }
       updateCamera(dt);
+      if (vpLayout && vpLayout.isDesktop && state.scene !== 'TITLE') {
+        updateDesktopTopBand();
+      }
       return;
     }
 
@@ -2402,9 +2567,30 @@
     ctx.fillRect(0, 0, sw, sh);
   }
 
+  function drawScreenBackdropClipped(sw, sh) {
+    const ws = vpLayout.worldScale || 1;
+    const mx = -camera.x * ws;
+    const my = -camera.y * ws;
+    const mw = Maps.W * ws;
+    const mh = Maps.H * ws;
+    const fullyCovered = mx <= 0.5 && my <= 0.5 && (mx + mw) >= sw - 0.5 && (my + mh) >= sh - 0.5;
+    if (fullyCovered) return;
+
+    const isOpaqueField = state.scene !== 'OVERWORLD' && state.scene !== 'TITLE' && state.scene !== 'CELEBRATION';
+    if (isOpaqueField) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, sw, sh);
+      ctx.rect(Math.ceil(mx), Math.ceil(my), Math.floor(mw), Math.floor(mh));
+      ctx.clip('evenodd');
+      drawScreenBackdrop(sw, sh);
+      ctx.restore();
+      return;
+    }
+    drawScreenBackdrop(sw, sh);
+  }
+
   function draw() {
-    syncViewport(false);
-    updateDesktopTopBand();
     const dpr = vpLayout.dpr || 1;
     const tx = vpLayout.renderScaleX || dpr;
     const ty = vpLayout.renderScaleY || dpr;
@@ -2414,7 +2600,7 @@
     ctx.setTransform(tx, 0, 0, ty, 0, 0);
     ctx.imageSmoothingEnabled = false;
     if (vpLayout.mode !== 'desktop') {
-      drawScreenBackdrop(sw, sh);
+      drawScreenBackdropClipped(sw, sh);
     }
 
     ctx.save();
@@ -2482,7 +2668,9 @@
       else if (state.scene === 'CABULA') Maps.drawCabula(ctx, state, time, activeMinigame && activeMinigame.state);
       else if (state.scene === 'ASSESSORIA') Maps.drawAssessoria(ctx, state, time, activeMinigame && activeMinigame.state.name === 'boss');
 
-      // Coleta NPCs + Gerente e ordena por profundidade Y (Y-sorting clássico de RPG 2D!)
+      // Coleta NPCs + Gerente e ordena por profundidade Y (com frustum culling horizontal)
+      const camMinX = vpLayout.mode === 'desktop' ? -80 : camera.x - 80;
+      const camMaxX = vpLayout.mode === 'desktop' ? Maps.W + 80 : camera.x + (vpLayout.viewW || Maps.W) + 80;
       const renderables = [];
       const interactables = getSceneInteractables();
       const hideAssessorStatic = activeMinigame && activeMinigame.state.name === 'boss';
@@ -2490,6 +2678,7 @@
       interactables.forEach(item => {
         if (!item.npc) return;
         if (hideAssessorStatic && item.id === 'assessor_npc') return;
+        if (item.npc.x < camMinX || item.npc.x > camMaxX) return;
         renderables.push({
           y: item.npc.y,
           draw: () => {
@@ -2537,18 +2726,18 @@
 
       // Indicador flutuante na mesa da RAC / porta da Assessoria
       if (!activeMinigame && state.scene === 'RIO_VERMELHO') {
-        if (!state.racDone) {
+        if (!state.racDone && 304 >= camMinX && 304 <= camMaxX) {
           Sprites.drawEmote(ctx, 304, 212, '❗', time);
-        } else if (state.allMissionsDone && !state.hasNotaTecnica) {
+        } else if (state.allMissionsDone && !state.hasNotaTecnica && 304 >= camMinX && 304 <= camMaxX) {
           Sprites.drawEmote(ctx, 304, 212, '📜', time);
-        } else if (state.hasNotaTecnica) {
+        } else if (state.hasNotaTecnica && 765 >= camMinX && 765 <= camMaxX) {
           Sprites.drawEmote(ctx, 765, 224, '🚪', time);
         }
       }
 
       // Prompt contextual sobre objeto/NPC próximo
       const near = getNearestInteractable();
-      if (near && near.prompt && !dlgCurrent) {
+      if (near && near.prompt && !dlgCurrent && near.x >= camMinX && near.x <= camMaxX) {
         const py = near.y - (near.npc ? 68 : 54);
         ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
@@ -2695,7 +2884,6 @@
   bindTap(canvas, (e) => {
     Audio.unlock();
     if (isModalOpen()) return;
-    syncViewport(false);
     const pt = e.touches && e.touches[0] ? e.touches[0] : e;
     const rect = canvas.getBoundingClientRect();
     const sx = ((pt.clientX - rect.left) / Math.max(1, rect.width)) * (vpLayout.screenW || Maps.W);
@@ -2776,7 +2964,7 @@
   }
 
   bindTap(el.joyBase, (e) => {
-    e.preventDefault();
+    if (e.type !== 'touchstart' && e.cancelable) e.preventDefault();
     Audio.unlock();
     const pt = e.touches && e.touches[0] ? e.touches[0] : e;
     joyPointerId = e.pointerId !== undefined ? e.pointerId : 'touch';
@@ -2797,9 +2985,8 @@
 
   el.joyBase.addEventListener('touchmove', (e) => {
     if (joyPointerId !== 'touch' || !e.touches || !e.touches[0]) return;
-    e.preventDefault();
     updateJoy(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: false });
+  }, { passive: true });
 
   function resetJoy(e) {
     if (e.type && e.type.startsWith('touch') && joyPointerId === 'touch') {
@@ -2815,10 +3002,10 @@
   el.joyBase.addEventListener('touchcancel', resetJoy);
 
   // Botões da interface
-  bindTap(el.btnAction, (e) => { e.preventDefault(); handleMainAction(); });
+  bindTap(el.btnAction, (e) => { if (e.type !== 'touchstart' && e.cancelable) e.preventDefault(); handleMainAction(); });
   if (el.btnBossAction) {
     bindTap(el.btnBossAction, (e) => {
-      e.preventDefault();
+      if (e.type !== 'touchstart' && e.cancelable) e.preventDefault();
       Audio.unlock();
       if (activeMinigame && activeMinigame.triggerAction) activeMinigame.triggerAction();
     });
@@ -3087,7 +3274,15 @@
     const jumped = jump ? applySceneShortcut(jump, params) : false;
     if (!jumped) syncRemoteChancesUI();
     syncViewport(true);
-    window.addEventListener('resize', () => syncViewport(true));
+    window.addEventListener('resize', () => scheduleViewportSync(true));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => scheduleViewportSync(true));
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => scheduleViewportSync(false));
+      if (el.stage) ro.observe(el.stage);
+      if (el.appShell) ro.observe(el.appShell);
+    }
     window.addEventListener('orientationchange', () => setTimeout(() => syncViewport(true), 80));
 
     if (!jumped && state.scene === 'TITLE') {
