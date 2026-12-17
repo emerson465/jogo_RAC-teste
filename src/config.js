@@ -36,7 +36,7 @@ _oetrRoot.OETR.CONFIG = {
     piraja: {
       indicator: 'IVRE (Rede Pública)',
       company: 'Hydrossistem',
-      summary: 'IVRE 4,86 OS/km nov/26 (meta 4,80), 93,96 km lavados (234,9%) e IDG IQSE 97,24%!',
+      summary: 'IVRE 4,86 OS/km nov/26 (meta 4,80), 93,96 km lavados (234,9%) e EEE Pedrinhas!',
       shortTag: 'Hydrossistem · IVRE',
     },
     federacao: {

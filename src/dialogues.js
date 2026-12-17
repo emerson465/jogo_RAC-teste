@@ -91,7 +91,7 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
       { speaker: 'cabula', expr: 'choque', text: 'O SRP caiu para 84,8% frente à meta de 91,6%! Pressão máxima sobre equipes e contratos.' },
       { speaker: 'gerente', expr: 'seria', text: 'Mas estabilizamos a estrutura no fim do 1º semestre e preparamos a virada operacional em mai/2026!' },
       { speaker: 'gerente', expr: 'determinada', text: 'Saímos da DL com Consórcio Bolandeira (OETR-1) e Hydrossistem (OETR-3), junto ao Consórcio EL (OETR-2/4)!' },
-      { speaker: 'gerente', expr: 'confiante', text: 'Com cobrança por IDG e ProcessFlow, vamos a campo nas 4 OETRs e levar a Nota Técnica ao Assessor!' },
+      { speaker: 'gerente', expr: 'confiante', text: 'Com gestão digital no ProcessFlow, vamos a campo nas 4 OETRs e levar a Nota Técnica ao Assessor!' },
     ],
 
     // 3. Barks do Mapa de Salvador
@@ -126,7 +126,7 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
     ],
     pirajaOutro: [
       { speaker: 'piraja', expr: 'orgulhoso', text: 'Líder de lavagem na OETR: 93,96 km (234,9% da meta)! E IVRE chegou a 4,86 OS/km em nov/26 (meta 4,80).' },
-      { speaker: 'piraja', expr: 'comemorando', text: 'Mantemos atenção à proj. Dez* (5,09*), com IDG forte: IQSE 97,24% e ISC 99,20% na Hydrossistem!' },
+      { speaker: 'piraja', expr: 'comemorando', text: 'Mantemos atenção à proj. Dez* (5,09*) e seguimos no acompanhamento firme com a Hydrossistem!' },
       { speaker: 'gerente', expr: 'confiante', text: 'E a desativação da EEE Pedrinhas (57 m por gravidade em Plataforma) brilhou! Vamos à Federação!' },
     ],
 
@@ -159,7 +159,7 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
     // 8.1 Reunião de Fechamento no Rio Vermelho
     racClosing: [
       { speaker: 'bolandeira', expr: 'sorrindo', text: 'OETR-1 (Cons. Bolandeira): 72,92 km lavados (182,3%) e IRE caindo de 51,8h para 23,6 h/SS!' },
-      { speaker: 'piraja', expr: 'sorrindo', text: 'OETR-3 (Hydrossistem): 93,96 km (234,9%), IVRE 4,86 nov/26, IDG IQSE 97,24% e EEE Pedrinhas!' },
+      { speaker: 'piraja', expr: 'sorrindo', text: 'OETR-3 (Hydrossistem): 93,96 km (234,9%), IVRE 4,86 nov/26 e EEE Pedrinhas desativada!' },
       { speaker: 'federacao', expr: 'sorrindo', text: 'OETR-2 (Cons. EL): SRP 96,1%, IRE 13,6h, 48,99 km lavados e ISE 6,74 nov/26 frente a ramais!' },
       { speaker: 'cabula', expr: 'sorrindo', text: 'OETR-4 (Cons. EL): IRE líder 7,7 h/SS, SRP 99,2%, Case Ribeira e Grade de PVC!' },
       { speaker: 'gerente', expr: 'determinada', text: 'Consolidado OETR: 247,8 km (154,9%), IRE 17,8 h/SS nov, SRP 99,4% out e real Jan–Nov ISE 7,53 / IVRE 5,97!' },

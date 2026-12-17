@@ -131,7 +131,7 @@
   // ==================== INVENTÁRIO & NÍVEIS RPG ====================
   const INVENTORY_CATALOG = [
     { id: 'cafe',       icon: '☕', name: 'Café da RAC',                    desc: 'Item inicial. Mantém o foco para conduzir a RAC OETR 2026.' },
-    { id: 'plano',      icon: '📋', name: 'Plano Pós-DL (Mai/2026)',        desc: 'Virada pós-1º sem: novos contratos, IDG e ProcessFlow.' },
+    { id: 'plano',      icon: '📋', name: 'Plano Pós-DL (Mai/2026)',        desc: 'Virada pós-1º sem: novos contratos e gestão no ProcessFlow.' },
     { id: 'bolandeira', icon: '🌊', name: 'Selo OETR-1 (Cons. Bolandeira)', desc: 'Evidência 1/4: 72,92 km lavados (182,3%) e IRE 23,6 h/SS.' },
     { id: 'piraja',     icon: '🔧', name: 'Selo OETR-3 (Hydrossistem)',     desc: 'Evidência 2/4: 93,96 km (234,9%), IVRE 4,86 e EEE Pedrinhas.' },
     { id: 'federacao',  icon: '🏘️', name: 'Selo OETR-2 (Consórcio EL)',     desc: 'Evidência 3/4: ISE 6,74, SRP 96,1%, IRE 13,6h e 48,99 km.' },
@@ -142,7 +142,7 @@
   const LEVELS = [
     'Lv. 1 — 1º Semestre: Efeito Dominó',
     'Lv. 2 — Saída da DL em Tração',
-    'Lv. 3 — Fluxo & IDG em Alta',
+    'Lv. 3 — Fluxo & IVRE em Alta',
     'Lv. 4 — Sintonia Rede & Ramal',
     'Lv. 5 — Pronta p/ Nota Técnica',
     'Lv. MAX — RAC OETR 2026 Aprovada! 🏆',
@@ -150,7 +150,7 @@
 
   const MEDAL_INFO = [
     { key: 'hidrojato',  label: '💧 Hidrojato 247,8 km' },
-    { key: 'fluxo',      label: '🔧 Fluxo & IDG' },
+    { key: 'fluxo',      label: '🔧 Fluxo & IVRE' },
     { key: 'retrabalho', label: '🎯 Rede & Ramal' },
     { key: 'relampago',  label: '⚡ Líder IRE 7,7h' },
     { key: 'imune',      label: '🛡️ Dados Rastreáveis' },
@@ -1034,7 +1034,7 @@
         outro: Dialogues.pirajaOutro,
         title: `IVRE — REDE PÚBLICA (OETR-3 PIRAJÁ)`,
         meta: `Contrato: ${cfg.company} | Resultado: ${cfg.summary}`,
-        item: 'Evidência 2/4 — 93,96 km, IVRE 4,86 e IDG IQSE 97,24%!',
+        item: 'Evidência 2/4 — 93,96 km (234,9%), IVRE 4,86 e EEE Pedrinhas!',
         next: 'federacao',
       },
       federacao: {
