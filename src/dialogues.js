@@ -29,6 +29,21 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
       cabula: [
         { speaker: 'cabula', expr: 'relogio', text: 'Cheguei no horário! OETR-4 Cabula (UML) fechou o painel pronta para mais uma RAC.' },
       ],
+      rafael: [
+        { speaker: 'rafael', expr: 'sorrindo', text: 'Bom dia, Marília! Gerência OE/OET junto com as 4 OETRs — vamos abrir a RAC 2026 com dados reais de campo.' },
+      ],
+    },
+
+    // Diálogos opcionais Pós-4/4 no Rio Vermelho e pré-duelo na Assessoria (Gerente Rafael OE/OET)
+    postRacNpcs: {
+      rafael: [
+        { speaker: 'rafael', expr: 'comemorando', text: 'Virada histórica pós-DL! 247,8 km lavados, IRE 17,8 h/SS, SRP 99,4% e ProcessFlow SLA 82% — gere a Nota Técnica!' },
+      ],
+    },
+    assessoriaNpcs: {
+      rafael: [
+        { speaker: 'rafael', expr: 'confiante', text: 'Marília, a OE/OET está fechada com vocês! Separe real Jan–Nov de Dez* e protocolo garantido com o Assessor.' },
+      ],
     },
 
     // Objetos interativos & Easter Eggs
@@ -191,6 +206,7 @@ _oetrDlgRoot.OETR.Dialogues = (function () {
       { speaker: 'piraja', expr: 'orgulhoso', text: '93,96 km lavados com a Hydrossistem e EEE Pedrinhas desativada por gravidade em Plataforma!' },
       { speaker: 'federacao', expr: 'radiante', text: 'Rede e ramal em sintonia no Consórcio EL: SRP 96,1% e IRE 13,6 h/SS na Federação!' },
       { speaker: 'cabula', expr: 'vibrando', text: 'IRE líder 7,7 h/SS, Captação Locadora desativada na Ribeira e Grade de PVC antifurto!' },
+      { speaker: 'rafael', expr: 'comemorando', text: 'Gerência OE/OET orgulhosa! Saída da DL, 247,8 km lavados, IRE 17,8 h/SS, SRP 99,4% e ProcessFlow SLA 82%!' },
       { speaker: 'assessor', expr: 'rindo', text: 'IRE 17,8 h/SS, SRP 99,4% em out e ProcessFlow em SLA 82% — aprovado sem ajuste pendente!' },
       { speaker: 'gerente', expr: 'comemorando', text: 'Trabalho integrado das 4 OETRs: transformamos pressão em resultado rastreável! Parabéns, time!' },
     ],

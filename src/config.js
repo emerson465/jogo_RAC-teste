@@ -16,13 +16,14 @@ _oetrRoot.OETR.CONFIG = {
 
   // Nomes exibidos nas caixas de diálogo (mantenha por cargo ou insira nomes reais)
   characters: {
-    gerente:    { name: 'Marília — Gerente OETR', short: 'Marília' },
-    bolandeira: { name: 'Supervisor Bolandeira',  short: 'Bolandeira' },
-    piraja:     { name: 'Supervisor Pirajá',      short: 'Pirajá' },
-    federacao:  { name: 'Supervisor Federação',   short: 'Federação' },
-    cabula:     { name: 'Supervisor Cabula',      short: 'Cabula' },
-    assessor:   { name: 'Assessor',               short: 'Assessor' },
-    sistema:    { name: 'PAINEL OETR — 1º SEM',   short: 'Painel' },
+    gerente:    { name: 'Marília — Gerente OETR',  short: 'Marília' },
+    rafael:     { name: 'Gerente Rafael (OE/OET)', short: 'Rafael', role: 'Gerente OE/OET' },
+    bolandeira: { name: 'Supervisor Bolandeira',   short: 'Bolandeira' },
+    piraja:     { name: 'Supervisor Pirajá',       short: 'Pirajá' },
+    federacao:  { name: 'Supervisor Federação',    short: 'Federação' },
+    cabula:     { name: 'Supervisor Cabula',       short: 'Cabula' },
+    assessor:   { name: 'Assessor',                short: 'Assessor' },
+    sistema:    { name: 'PAINEL OETR — 1º SEM',    short: 'Painel' },
   },
 
   // Resultados reais das metas do ano (RAC OETR 2026 — v9)

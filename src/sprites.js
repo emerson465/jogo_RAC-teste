@@ -45,9 +45,9 @@
   const failedPortraits = new Set();
 
   // ==================== PRÉ-CARREGAMENTO DOS ASSETS PIXEL ART ====================
-  const ASSET_PORTRAITS = ['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'assessor'];
+  const ASSET_PORTRAITS = ['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'rafael', 'assessor'];
   const ASSET_SPRITES = [
-    'gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'assessor',
+    'gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'rafael', 'assessor',
     'barcino', 'hydrosistem', 'ramalOp', 'programador',
   ];
   const ASSET_TRUCKS = ['barcino', 'hydrosistem', 'rede', 'ramal'];
@@ -82,8 +82,8 @@
   const bgImgs = {};
   const propImgs = {};
 
-  const ASSET_VER = '?v=sups3';
-  const VERSIONED_ROLES = new Set(['gerente', 'bolandeira', 'federacao', 'cabula']);
+  const ASSET_VER = '?v=sups7';
+  const VERSIONED_ROLES = new Set(['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'rafael', 'assessor']);
   let assetsLoadedOnce = false;
 
   // Mapa multi-role de spritesheets animados (HD / sequenciais: idle, running, celebrate)
@@ -133,6 +133,30 @@
         zeroCelebJump: true,
       },
     },
+    piraja: {
+      idle: {
+        src: `assets/spritesheets/supervisor_piraja_idle_provisorio_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/piraja_sheet.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 0.9375,
+        footRatio: 540 / 576,
+        zeroCelebJump: false,
+      },
+      celebrate: {
+        src: `assets/spritesheets/supervisor_piraja_comemorando_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/supervisor_piraja_comemorando_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 1.0165,
+        footRatio: 545 / 576,
+        zeroCelebJump: true,
+      },
+    },
     federacao: {
       idle: {
         src: `assets/spritesheets/supervisor_federacao_idle_sheet_hd.png${ASSET_VER}`,
@@ -178,6 +202,66 @@
         fps: 6.0,
         animScale: 0.9524,
         footRatio: 534 / 576,
+        zeroCelebJump: true,
+      },
+    },
+    rafael: {
+      idle: {
+        src: `assets/spritesheets/gerente_rafael_idle_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/gerente_rafael_idle_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 0.9621,
+        footRatio: 544 / 576,
+        zeroCelebJump: false,
+      },
+      celebrate: {
+        src: `assets/spritesheets/gerente_rafael_comemorando_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/gerente_rafael_comemorando_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 1.1267,
+        footRatio: 613 / 672,
+        zeroCelebJump: true,
+      },
+    },
+    assessor: {
+      default: {
+        src: `assets/spritesheets/assessor_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/assessor_sheet.png${ASSET_VER}`,
+        layout: 'directional',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 1.0094,
+        footRatio: 715 / 768,
+        zeroCelebJump: false,
+        walkStartCol: 1,
+      },
+      idle: {
+        src: `assets/spritesheets/assessor_idle_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/assessor_idle_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 0.9335,
+        footRatio: 932 / 960,
+        zeroCelebJump: false,
+      },
+      celebrate: {
+        src: `assets/spritesheets/assessor_comemorando_sheet_hd.png${ASSET_VER}`,
+        fallbackSrc: `assets/spritesheets/assessor_comemorando_sheet_512x384.png${ASSET_VER}`,
+        layout: 'sequential',
+        cols: 8,
+        rows: 4,
+        fps: 6.0,
+        animScale: 1.0268,
+        footRatio: 1038 / 1056,
         zeroCelebJump: true,
       },
     },
@@ -253,6 +337,8 @@
       mode = 'running';
     } else if (!opts.celebrate && frame === 0 && dir === 'down' && idleKey) {
       mode = idleKey;
+    } else if (roleSpecs.default) {
+      mode = 'default';
     }
     if (!mode || !roleImgs[mode]) return null;
 
@@ -331,12 +417,12 @@
       bgTop: '#1d4ed8', bgBot: '#0f294a', ring: '#60a5fa',
     },
     piraja: {
-      skin: '#e2ab80', skinHi: '#f4c7a0', skinShade: '#ba8259',
-      hair: '#27272a', hairMid: '#3f3f46', hairHi: '#71717a', hairStyle: 'parted',
-      outfit: '#0d9488', outfitHi: '#2dd4bf', outfitDark: '#115e59',
-      shirt: '#ccfbf1', accent: '#67e8f9', pants: '#1e293b', shoe: '#0f172a',
-      glasses: true, hat: null,
-      bgTop: '#0f766e', bgBot: '#042f2e', ring: '#2dd4bf',
+      skin: '#d4956a', skinHi: '#e8ae84', skinShade: '#a66d46',
+      hair: '#1f1715', hairMid: '#3a2b26', hairHi: '#5c463e', hairStyle: 'short',
+      outfit: '#bfdbfe', outfitHi: '#f8fafc', outfitDark: '#93c5fd',
+      shirt: '#eff6ff', accent: '#3b82f6', pants: '#1b4332', shoe: '#0f172a',
+      glasses: false, beard: true, floral: true, rightWatch: true, hat: null,
+      bgTop: '#0284c7', bgBot: '#0f172a', ring: '#60a5fa',
     },
     federacao: {
       skin: '#d89b72', skinHi: '#ebb692', skinShade: '#b27752',
@@ -354,13 +440,23 @@
       glasses: true, beard: true, smartwatch: true, hat: null,
       bgTop: '#365314', bgBot: '#1a2e05', ring: '#84cc16',
     },
+    rafael: {
+      skin: '#cf8e63', skinHi: '#e4a77d', skinShade: '#a66842',
+      hair: '#3f3f46', hairMid: '#64748b', hairHi: '#cbd5e1', hairStyle: 'short',
+      outfit: '#93c5fd', outfitHi: '#f8fafc', outfitDark: '#60a5fa',
+      shirt: '#e0f2fe', accent: '#78350f', pants: '#1d4ed8', shoe: '#451a03',
+      glasses: true, beard: false, striped: true, pocketPen: true, watch: true, hat: null,
+      bgTop: '#0284c7', bgBot: '#0f294a', ring: '#7dd3fc',
+    },
     assessor: {
-      skin: '#f3ccb0', skinHi: '#fde2cc', skinShade: '#d49f7d',
-      hair: '#94a3b8', hairMid: '#cbd5e1', hairHi: '#f1f5f9', hairStyle: 'slick',
-      outfit: '#1e293b', outfitHi: '#334155', outfitDark: '#090d16',
-      shirt: '#f8fafc', accent: '#dc2626', pants: '#0f172a', shoe: '#020617',
-      glasses: true, hat: null,
-      bgTop: '#7f1d1d', bgBot: '#1e0a0a', ring: '#f87171',
+      skin: '#d99e73', skinHi: '#efb991', skinShade: '#b0754d',
+      hair: '#27272a', hairMid: '#3f3f46', hairHi: '#71717a', hairSides: '#94a3b8', hairStyle: 'slick',
+      outfit: '#cbd5e1', outfitHi: '#f8fafc', outfitDark: '#94a3b8',
+      shirt: '#f8fafc', stripeColor: '#64748b', striped: true,
+      accent: '#475569', pants: '#1e293b', shoe: '#0f172a',
+      glasses: true, glassesShade: 'rgba(15, 23, 42, 0.35)',
+      beard: true, beardColor: '#94a3b8', mustache: true, hat: null,
+      bgTop: '#1e3a5f', bgBot: '#0f172a', ring: '#94a3b8',
     },
     barcino: {
       skin: '#d4956a', skinHi: '#e8ae84', skinShade: '#a66d46',
@@ -440,8 +536,11 @@
     // - `ROLE_ANIM_SHEETS` (multi-role): suporta sheets HD/sequenciais por role (`idle` / `idle_hd`, `running`, `celebrate`)
     //   - `gerente`: `marilia_parado_comemorando_sheet_hd.png` (8x4 = 3072x2304), `marilia_correndo_sheet_hd.png` (8x4 = 1536x1152)
     //   - `bolandeira`: `supervisor_bolandeira_idle_sheet_hd.png` (3072x2304) e `supervisor_bolandeira_comemorando_sheet_hd.png` (3072x2304), ambos com fallback 512x384
+    //   - `piraja`: `supervisor_piraja_idle_provisorio_sheet_hd.png` (3072x2304, fallback `piraja_sheet.png`) e `supervisor_piraja_comemorando_sheet_hd.png` (3072x2304, fallback 512x384)
     //   - `federacao`: `supervisor_federacao_idle_sheet_hd.png` (3072x2304) e `supervisor_federacao_comemorando_sheet_hd.png` (3584x2688), ambos com fallback 512x384
     //   - `cabula`: `supervisor_cabula_idle_sheet_hd.png` (3072x2304) e `supervisor_cabula_comemorando_sheet_hd.png` (3072x2304), ambos com fallback 512x384
+    //   - `rafael`: `gerente_rafael_idle_sheet_hd.png` (3072x2304) e `gerente_rafael_comemorando_sheet_hd.png` (3584x2688), ambos com fallback 512x384
+    //   - `assessor`: `assessor_sheet_hd.png` (4096x3072, 4-dir), `assessor_idle_sheet_hd.png` (5120x3840, 8x4), `assessor_comemorando_sheet_hd.png` (5632x4224, 8x4), todos com fallback 512x384
     // - `gerente_sheet.png` (8x7 = 1280x1680, células 160x240): Rows 0..3 Walk (8 quadros), Rows 4..6 Marília Parado Idle (24 quadros)
     // - Demais personagens (8x4 = 512x384, células 64x96): Col 0 Idle, Cols 1..6 Walk 6 quadros, Col 7 Celebrate!
     const resolvedAnim = resolveRoleAnim(role, opts, frame, dir);
@@ -471,7 +570,13 @@
       } else if (animSpec && animSpec.layout === 'directional') {
         // 4 direções x 8 frames em grade 8x4
         row = DIR_TO_ROW[dir] !== undefined ? DIR_TO_ROW[dir] : 0;
-        col = frame > 0 ? ((frame - 1) % maxCols) : 0;
+        if (frame > 0) {
+          const walkStart = animSpec.walkStartCol || 0;
+          const walkSpan = Math.max(1, maxCols - walkStart);
+          col = walkStart + ((frame - 1) % walkSpan);
+        } else {
+          col = 0;
+        }
       } else if (role === 'gerente' && maxRows >= 7) {
         // Sheet HD 8x7 da Marília (andando nas 4 direções + 24 quadros de marilia_parado)
         if (opts.celebrate) {
@@ -708,6 +813,20 @@
       ctx.fillRect(8.5, -13.2 + armROff + idleBreath * 0.5, 4, 2);
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(9.5, -12.9 + armROff + idleBreath * 0.5, 2, 1.4);
+    } else if (s.watch) {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(8.5, -13.2 + armROff + idleBreath * 0.5, 4, 2);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(9.7, -12.9 + armROff + idleBreath * 0.5, 1.8, 1.4);
+    }
+    if (s.rightWatch) {
+      // Relógio no pulso direito do personagem (esquerda na tela quando de frente)
+      const watchX = dir === 'up' ? 8.5 : -12.5;
+      const watchArmOff = dir === 'up' ? armROff : armLOff;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(watchX, -13.2 + watchArmOff + idleBreath * 0.5, 4, 2);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(watchX + 1, -12.9 + watchArmOff + idleBreath * 0.5, 2, 1.4);
     }
 
     // ---- TRONCO / UNIFORME ----
@@ -722,14 +841,21 @@
 
     // Detalhes frontais (blazer/gravata/colete refletivo/crachá Embasa)
     if (dir !== 'up') {
-      if (role === 'assessor') {
-        // Camisa branca + gravata vermelha + lapela
-        ctx.fillStyle = s.shirt;
+      if (s.striped) {
+        // Camisa social listrada cinza/branca (sem paletó/terno e sem gravata)
+        const stripe = s.stripeColor || s.outfitDark;
+        for (let sx = -7; sx <= 6; sx += 3.2) {
+          ctx.fillStyle = stripe;
+          ctx.fillRect(sx, -21.5, 1.3, 12.5);
+        }
+        ctx.fillStyle = s.skin;
         ctx.beginPath();
-        ctx.moveTo(-4, -22); ctx.lineTo(4, -22); ctx.lineTo(0, -12); ctx.closePath();
+        ctx.moveTo(-2.6, -22.5); ctx.lineTo(2.6, -22.5); ctx.lineTo(0, -18.5); ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = s.accent;
-        ctx.fillRect(-1.3, -21.5, 2.6, 9);
+        ctx.fillStyle = s.outfitHi;
+        ctx.fillRect(-0.8, -18.5, 1.6, 9.5);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-8.5, -10, 17, 2);
       } else if (role === 'barcino') {
         // Faixas refletivas de alta visibilidade
         ctx.fillStyle = s.accent;
@@ -745,17 +871,46 @@
           ctx.fillRect(-5.5, -21.5, 1.8, 10.5);
           ctx.fillRect(0.2, -21.5, 1.8, 10.5);
           ctx.fillRect(5.2, -21.5, 1.8, 10.5);
+        } else if (s.striped) {
+          // Camisa social listrada azul-clara/branca
+          ctx.fillStyle = s.outfitHi;
+          for (let sx = -7.2; sx <= 6.8; sx += 2.8) {
+            ctx.fillRect(sx, -21.5, 1.2, 10.8);
+          }
+        }
+        if (s.floral) {
+          // Detalhe floral azul-claro/branco discreto na camisa
+          ctx.fillStyle = s.accent;
+          ctx.fillRect(-6.8, -19.5, 2.2, 2.2);
+          ctx.fillRect(4.2, -18.5, 2.2, 2.2);
+          ctx.fillRect(-5.2, -14.5, 2.2, 2.2);
+          ctx.fillRect(2.6, -13.8, 2.2, 2.2);
+          ctx.fillStyle = s.outfitHi;
+          ctx.fillRect(-4.2, -17.5, 1.8, 1.8);
+          ctx.fillRect(5.6, -15.2, 1.8, 1.8);
         }
         // Camisa interna + crachá Embasa azul
         ctx.fillStyle = s.shirt;
         ctx.beginPath();
         ctx.moveTo(-3.5, -22); ctx.lineTo(3.5, -22); ctx.lineTo(0, -14); ctx.closePath();
         ctx.fill();
-        // Crachá
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(3, -18, 4.5, 5.5);
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(3.5, -17.3, 3.5, 2);
+        if (s.pocketPen) {
+          // Crachá à esquerda + bolso com caneta à direita (Gerente Rafael)
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-7.2, -18, 4.4, 5.2);
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(-6.7, -17.3, 3.4, 1.8);
+          ctx.fillStyle = s.outfitDark;
+          ctx.fillRect(3.2, -17.4, 4.2, 4.2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(4.8, -19.2, 1.3, 3.4);
+        } else {
+          // Crachá
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(3, -18, 4.5, 5.5);
+          ctx.fillStyle = '#0284c7';
+          ctx.fillRect(3.5, -17.3, 3.5, 2);
+        }
         // Cinto sutil
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(-8.5, -10, 17, 2);
@@ -856,6 +1011,11 @@
         ctx.fillStyle = s.hairHi;
         ctx.fillRect(-5.5, -39.2, 5, 2);
         ctx.fillRect(1.5, -39.2, 3, 2);
+        if (s.hairSides) {
+          ctx.fillStyle = s.hairSides;
+          ctx.fillRect(-10.2, -35.5, 2.4, 5.5);
+          ctx.fillRect(7.8, -35.5, 2.4, 5.5);
+        }
       }
 
       // Olhos expressivos com brilho branco + rubor suave
@@ -883,6 +1043,11 @@
       }
 
       if (s.glasses) {
+        if (s.glassesShade) {
+          ctx.fillStyle = s.glassesShade;
+          ctx.fillRect(-6.6 + ex, -33.2, 5.4, 5.6);
+          ctx.fillRect(1.2 + ex, -33.2, 5.4, 5.6);
+        }
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 1.4;
         ctx.strokeRect(-6.6 + ex, -33.2, 5.4, 5.6);
@@ -892,12 +1057,16 @@
       }
 
       if (s.beard) {
-        ctx.fillStyle = s.hair;
+        const beardFill = s.beardColor || s.hair;
+        ctx.fillStyle = beardFill;
         ctx.beginPath();
-        ctx.roundRect(-7.5 + ex * 0.4, -27.2, 15, 4.6, [1, 1, 4, 4]);
+        ctx.roundRect(-7.5 + ex * 0.4, -27.2, 15, 4.8, [1, 1, 4, 4]);
         ctx.fill();
+        if (s.mustache) {
+          ctx.fillRect(-4.5 + ex * 0.5, -27.8, 9, 1.8);
+        }
         ctx.fillStyle = s.skin;
-        ctx.fillRect(-3.2 + ex * 0.5, -26.8, 6.4, 2.2);
+        ctx.fillRect(-3.2 + ex * 0.5, -26.5, 6.4, 1.9);
       }
 
       // Sorriso simpático
@@ -1032,10 +1201,21 @@
     rr(ctx, 12, 66, 72, 36, 18, s.outfit, OL, 3);
     ctx.fillStyle = s.outfitHi;
     ctx.fillRect(20, 69, 56, 5);
-    if (role === 'assessor') {
+    if (s.striped) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(12, 66, 72, 36, 18);
+      ctx.clip();
+      ctx.fillStyle = s.stripeColor || s.outfitDark;
+      for (let px = 18; px <= 78; px += 7) ctx.fillRect(px, 66, 2.5, 36);
+      ctx.restore();
+      ctx.fillStyle = s.skinShade;
+      ctx.beginPath(); ctx.moveTo(41, 66); ctx.lineTo(55, 66); ctx.lineTo(48, 78); ctx.closePath(); ctx.fill();
       ctx.fillStyle = s.shirt;
-      ctx.beginPath(); ctx.moveTo(35, 66); ctx.lineTo(61, 66); ctx.lineTo(48, 96); ctx.closePath(); ctx.fill();
-      rr(ctx, 44, 68, 8, 28, 2, s.accent, OL, 1.5);
+      ctx.beginPath(); ctx.moveTo(36, 66); ctx.lineTo(41, 66); ctx.lineTo(46, 76); ctx.lineTo(39, 77); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(60, 66); ctx.lineTo(55, 66); ctx.lineTo(50, 76); ctx.lineTo(57, 77); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = s.stripeColor || s.outfitDark;
+      ctx.fillRect(47.2, 77, 1.6, 22);
     } else if (role === 'barcino') {
       ctx.fillStyle = s.accent;
       ctx.fillRect(25, 68, 8, 28);
@@ -1047,12 +1227,33 @@
         for (let px = 22; px <= 70; px += 12) ctx.fillRect(px, 68, 5, 28);
         ctx.fillRect(16, 76, 64, 4);
         ctx.fillRect(16, 88, 64, 4);
+      } else if (s.striped) {
+        ctx.fillStyle = s.outfitHi;
+        for (let px = 18; px <= 76; px += 8) ctx.fillRect(px, 68, 3.5, 28);
+      }
+      if (s.floral) {
+        ctx.fillStyle = s.accent;
+        ctx.fillRect(22, 74, 6, 6);
+        ctx.fillRect(64, 72, 6, 6);
+        ctx.fillRect(30, 86, 6, 6);
+        ctx.fillRect(56, 86, 6, 6);
+        ctx.fillStyle = s.outfitHi;
+        ctx.fillRect(28, 76, 4, 4);
+        ctx.fillRect(68, 82, 4, 4);
       }
       ctx.fillStyle = s.shirt;
       ctx.beginPath(); ctx.moveTo(36, 66); ctx.lineTo(60, 66); ctx.lineTo(48, 92); ctx.closePath(); ctx.fill();
-      // Crachá
-      rr(ctx, 62, 75, 11, 14, 2, '#ffffff', OL, 1.5);
-      ctx.fillStyle = '#0284c7'; ctx.fillRect(64, 77, 7, 4);
+      if (s.pocketPen) {
+        // Crachá à esquerda + bolso com caneta à direita
+        rr(ctx, 23, 75, 11, 14, 2, '#ffffff', OL, 1.5);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(25, 77, 7, 4);
+        rr(ctx, 61, 78, 12, 11, 2, s.outfit, OL, 1.4);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(66, 72, 3, 10);
+      } else {
+        // Crachá
+        rr(ctx, 62, 75, 11, 14, 2, '#ffffff', OL, 1.5);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(64, 77, 7, 4);
+      }
     }
 
     // Pescoço
@@ -1114,6 +1315,10 @@
       ctx.fillStyle = s.hairHi;
       rr(ctx, 32, 19, 14, 4, 2, s.hairHi);
       rr(ctx, 52, 19, 10, 4, 2, s.hairHi);
+      if (s.hairSides) {
+        rr(ctx, 22, 26, 5, 13, 2, s.hairSides, OL, 1.5);
+        rr(ctx, 69, 26, 5, 13, 2, s.hairSides, OL, 1.5);
+      }
     }
 
     // Capacete / boné
@@ -1177,15 +1382,16 @@
 
     // Óculos com reflexo sutil
     if (s.glasses) {
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.25)';
-      rr(ctx, 30, 33, 15, 13, 3, 'rgba(186, 230, 253, 0.22)', OL, 2.2);
-      rr(ctx, 51, 33, 15, 13, 3, 'rgba(186, 230, 253, 0.22)', OL, 2.2);
+      const lensFill = s.glassesShade || 'rgba(186, 230, 253, 0.22)';
+      rr(ctx, 30, 33, 15, 13, 3, lensFill, OL, 2.2);
+      rr(ctx, 51, 33, 15, 13, 3, lensFill, OL, 2.2);
       ctx.fillStyle = OL; ctx.fillRect(45, 38, 6, 2.4);
     }
 
-    // Barba curta
+    // Barba curta / cheia com suporte a beardColor distinto do cabelo
     if (s.beard) {
-      ctx.fillStyle = s.hair;
+      const beardFill = s.beardColor || s.hair;
+      ctx.fillStyle = beardFill;
       ctx.beginPath();
       ctx.roundRect(27, 46, 42, 16, [4, 4, 14, 14]);
       ctx.fill();
@@ -1193,6 +1399,12 @@
       ctx.beginPath();
       ctx.roundRect(35, 47, 26, 9, 4);
       ctx.fill();
+      if (s.mustache) {
+        ctx.fillStyle = beardFill;
+        ctx.beginPath();
+        ctx.roundRect(37, 46.5, 22, 4.5, 2);
+        ctx.fill();
+      }
     }
 
     // Boca

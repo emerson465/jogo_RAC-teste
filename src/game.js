@@ -513,6 +513,8 @@
         { x1: 399, y1: 146, x2: 421, y2: 160 },
         { x1: 185, y1: 308, x2: 207, y2: 322 },
         { x1: 399, y1: 308, x2: 421, y2: 322 },
+        // Gerente Rafael (OE/OET) em ponto livre à direita inferior da sala (fora da rota da mesa e da porta)
+        { x1: 504, y1: 310, x2: 526, y2: 324 },
       ];
     }
     if (state.scene === 'ASSESSORIA') {
@@ -638,6 +640,20 @@
           },
         });
       });
+
+      // Gerente Rafael (OE/OET) — diálogo opcional antes da RAC e pós-4/4 (sem bloquear mesa ou corredor)
+      list.push({
+        id: 'npc_rafael', x: 515, y: 320, r: 46,
+        npc: { role: 'rafael', x: 515, y: 320, dir: 'down', celebrate: state.allMissionsDone, tag: CONFIG.characters.rafael.short },
+        prompt: (!state.racDone || state.allMissionsDone) ? '💬 Ger. Rafael' : null,
+        action: () => {
+          if (!state.racDone) {
+            startDialogue(Dialogues.preRacNpcs.rafael);
+          } else if (state.allMissionsDone) {
+            startDialogue(Dialogues.postRacNpcs.rafael);
+          }
+        },
+      });
       return list;
     }
 
@@ -676,11 +692,13 @@
     }
 
     if (state.scene === 'PIRAJA') {
+      const pirDone = !!state.completed.piraja;
+      const pirCelebrate = pirDone || !!(activeMinigame && activeMinigame.state && activeMinigame.state.name === 'piraja' && activeMinigame.state.done);
       const list = [
         {
           id: 'sup_pir', x: 525, y: 168, r: 62,
-          npc: { role: 'piraja', x: 525, y: 168, dir: 'down', tag: 'Sup. Pirajá' },
-          prompt: state.completed.piraja ? '💬 Supervisor' : '🔧 Abrir Gira-Canos',
+          npc: { role: 'piraja', x: 525, y: 168, dir: 'down', celebrate: pirCelebrate, tag: 'Sup. Pirajá' },
+          prompt: pirDone ? '💬 Supervisor' : '🔧 Abrir Gira-Canos',
           action: () => {
             if (!state.completed.piraja) {
               startDialogue(Dialogues.pirajaIntro, () => startMinigame('piraja'));
@@ -776,7 +794,7 @@
     }
 
     if (state.scene === 'ASSESSORIA') {
-      return [
+      const list = [
         {
           id: 'armario', x: 88, y: 98, r: 52, prompt: '🗄️ Armário',
           action: () => startDialogue(Dialogues.objects.armarioCarimbos),
@@ -792,6 +810,16 @@
           },
         },
       ];
+      // Suporte discreto do Gerente Rafael apenas no pré-duelo (ausente durante createBoss e Modo Arcade)
+      if (!activeMinigame && !arcadeRun && !state.bossDefeated) {
+        list.push({
+          id: 'npc_rafael_assessoria', x: 178, y: 134, r: 48,
+          npc: { role: 'rafael', x: 178, y: 134, dir: 'down', tag: CONFIG.characters.rafael.short },
+          prompt: '💬 Ger. Rafael',
+          action: () => startDialogue(Dialogues.assessoriaNpcs.rafael),
+        });
+      }
+      return list;
     }
 
     return [];
@@ -2085,12 +2113,13 @@
     if (state.scene === 'TITLE' || state.scene === 'CELEBRATION') {
       Maps.drawCelebration(ctx, time, state.scene === 'TITLE');
       const cast = [
-        { role: 'bolandeira', x: 155, tag: 'Bolandeira' },
-        { role: 'piraja',     x: 255, tag: 'Pirajá' },
-        { role: 'gerente',    x: 365, tag: CONFIG.characters.gerente.short, doc: state.scene === 'CELEBRATION' },
-        { role: 'federacao',  x: 475, tag: 'Federação' },
-        { role: 'cabula',     x: 575, tag: 'Cabula' },
-        { role: 'assessor',   x: 675, tag: 'Assessor' },
+        { role: 'bolandeira', x: 136, tag: 'Bolandeira' },
+        { role: 'piraja',     x: 224, tag: 'Pirajá' },
+        { role: 'gerente',    x: 312, tag: CONFIG.characters.gerente.short, doc: state.scene === 'CELEBRATION' },
+        { role: 'federacao',  x: 400, tag: 'Federação' },
+        { role: 'cabula',     x: 488, tag: 'Cabula' },
+        { role: 'rafael',     x: 576, tag: CONFIG.characters.rafael.short },
+        { role: 'assessor',   x: 664, tag: 'Assessor' },
       ];
       const castY = state.scene === 'CELEBRATION' ? 286 : 408;
       cast.forEach((c, i) => {
@@ -2103,7 +2132,7 @@
           tag: state.scene === 'CELEBRATION' ? c.tag : null,
         });
         if (state.scene === 'CELEBRATION') {
-          const em = ['❤️', '⭐', '🏆', '🎉', '✅', '👏'][i];
+          const em = ['❤️', '⭐', '🏆', '🎉', '✅', '🤝', '👏'][i];
           Sprites.drawEmote(ctx, c.x, castY - 68, em, time + i * 0.6);
         }
       });
@@ -2688,7 +2717,7 @@
     el.titleSub.textContent = CONFIG.gameSubtitle;
 
     // Retratos do elenco na tela inicial (com fallback procedural em onerror)
-    ['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'assessor'].forEach(r => {
+    ['gerente', 'bolandeira', 'piraja', 'federacao', 'cabula', 'rafael', 'assessor'].forEach(r => {
       const img = document.createElement('img');
       Sprites.setPortraitImg(img, r, r === 'assessor' ? 'maroto' : 'sorrindo');
       img.alt = r;

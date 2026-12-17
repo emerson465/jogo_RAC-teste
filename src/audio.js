@@ -509,6 +509,7 @@
 
   const SPEAKER_PITCH = {
     gerente: 520,
+    rafael: 300,
     bolandeira: 330,
     piraja: 360,
     federacao: 380,
