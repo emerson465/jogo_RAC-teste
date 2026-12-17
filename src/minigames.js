@@ -21,6 +21,50 @@
   const Sprites = oetr.Sprites || {};
   const Viewport = oetr.Viewport || null;
 
+  // Parâmetros calibrados de ritmo dos 5 minigames (~20-25% mais calmos, Arcade 120s 100% vencível)
+  const PACE = Object.freeze({
+    bolandeira: Object.freeze({
+      gaugeSpeedStory: 1.18,
+      gaugeSpeedArcadeInit: 1.26,
+      gaugeSpeedArcadeCritical: 1.32,
+      gaugeSpeedArcadePreventive: 1.14,
+      moveMultArcade: 1.0,
+      doneTimerArcade: 0.55,
+      doneTimerStory: 1.2,
+    }),
+    piraja: Object.freeze({
+      pressureRateArcade: 5.0,
+      pressureRateStory: 3.5,
+      keyCooldown: 0.24,
+    }),
+    federacao: Object.freeze({
+      moveMultArcade: 1.0,
+      truckSpeedArcade: 1.9,
+      waveDelayArcadeSec: 0.36,
+      waveDelayStoryMs: 1050,
+      doneTimerArcade: 0.55,
+    }),
+    cabula: Object.freeze({
+      moveMultArcade: 1.02,
+      moveMultStory: 0.96,
+      boostMult: 1.18,
+      dashMult: 1.38,
+      storyTargetLimitSec: 20,
+      obstacleSpeedsArcade: Object.freeze([96, 102, 98, 88]),
+      obstacleSpeedsStory: Object.freeze([66, 74, 66]),
+    }),
+    boss: Object.freeze({
+      assessorPatrolSpeed: 52,
+      projectileMinSpeed: 136,
+      projectileMaxSpeed: 178,
+      cadenceArcadeNormal: 1.18,
+      cadenceArcadeDouble: 0.98,
+      cadenceStory: 1.42,
+      telegraphSec: 0.40,
+      assessorWalkFps: 7,
+    }),
+  });
+
   function drawOffscreenHint(ctx, vpLayout, camera, targetX, targetY, label, color = '#facc15') {
     if (!vpLayout || vpLayout.mode === 'desktop' || !camera || !Viewport) return;
     const sp = Viewport.worldToScreen(vpLayout, camera, targetX, targetY);
@@ -84,7 +128,7 @@
       gaugePos: 0,
       prevGaugePos: 0,
       gaugeDir: 1,
-      gaugeSpeed: isArcade ? 1.62 : 1.55,
+      gaugeSpeed: isArcade ? PACE.bolandeira.gaugeSpeedArcadeInit : PACE.bolandeira.gaugeSpeedStory,
       jetFlashTimer: 0,
       lastJetTarget: null,
       gaugeHitFlash: { timer: 0, pos: 0.5, zone: 'green', particles: [] },
@@ -117,8 +161,8 @@
       state.prevGaugePos = 0.1;
       state.gaugeDir = 1;
       state.gaugeSpeed = isArcade
-        ? (pv.type === 'critical' ? 1.72 : 1.48)
-        : 1.55;
+        ? (pv.type === 'critical' ? PACE.bolandeira.gaugeSpeedArcadeCritical : PACE.bolandeira.gaugeSpeedArcadePreventive)
+        : PACE.bolandeira.gaugeSpeedStory;
       if (game.clearWalkTarget) game.clearWalkTarget();
       Audio.sfx.select();
     }
@@ -206,7 +250,7 @@
       const targetDone = isArcade ? state.perfectHits >= 5 : state.cleanedCount >= pvs.length;
       if (targetDone) {
         state.done = true;
-        state.doneTimer = isArcade ? 0.22 : 1.1;
+        state.doneTimer = isArcade ? PACE.bolandeira.doneTimerArcade : PACE.bolandeira.doneTimerStory;
         if (isArcade && game.arcadeRun.markStageQuotaCompleted) {
           game.arcadeRun.markStageQuotaCompleted();
         }
@@ -266,7 +310,7 @@
         if (state.gaugePos <= 0) { state.gaugePos = 0; state.gaugeDir = 1; }
         game.setActionLabel('⚡ DISPARAR!');
       } else {
-        game.movePlayer(dt, isArcade ? 1.16 : 1);
+        game.movePlayer(dt, isArcade ? PACE.bolandeira.moveMultArcade : 1);
         if (state.pendingPv && !state.pendingPv.cleaned) {
           if (Math.hypot(game.player.x - state.pendingPv.x, game.player.y - state.pendingPv.y) < 68) {
             openPvGauge(state.pendingPv);
@@ -1193,11 +1237,11 @@
         const inp = game.getMoveVector();
         if (keyCooldown <= 0 && (Math.abs(inp.x) > 0.5 || Math.abs(inp.y) > 0.5)) {
           moveCursor(Math.abs(inp.x) > Math.abs(inp.y) ? Math.sign(inp.x) : 0, Math.abs(inp.y) >= Math.abs(inp.x) ? Math.sign(inp.y) : 0);
-          keyCooldown = 0.2;
+          keyCooldown = PACE.piraja.keyCooldown;
         }
 
-        // Barra de pressão lateral (ritmo Arcade calibrado + alívio ao conectar trechos)
-        state.pressure += dt * (isArcade ? 6.5 : 4.5);
+        // Barra de pressão lateral (ritmo calibrado + alívio ao conectar trechos)
+        state.pressure += dt * (isArcade ? PACE.piraja.pressureRateArcade : PACE.piraja.pressureRateStory);
         if (state.pressure >= 100) {
           state.pressure = 30;
           state.overflowed = true;
@@ -1410,18 +1454,18 @@
         if (state.calls.every(c => c.resolved)) {
           if (state.waveIdx < WAVES.length - 1) {
             if (isArcade) {
-              state.waveDelayTimer = 0.28;
+              state.waveDelayTimer = PACE.federacao.waveDelayArcadeSec;
             } else {
               if (waveTimer) clearTimeout(waveTimer);
               waveTimer = setTimeout(() => {
                 waveTimer = null;
                 if (!state.done) loadWave(state.waveIdx + 1);
-              }, 850);
+              }, PACE.federacao.waveDelayStoryMs);
             }
           } else {
             state.iseLevel = 8;
             state.done = true;
-            state.doneTimer = isArcade ? 0.45 : 1.25;
+            state.doneTimer = isArcade ? PACE.federacao.doneTimerArcade : 1.25;
             if (isArcade && game.arcadeRun.markStageQuotaCompleted) {
               game.arcadeRun.markStageQuotaCompleted();
             }
@@ -1503,14 +1547,14 @@
           }
         }
         if (state.cooldown > 0) state.cooldown = Math.max(0, state.cooldown - dt);
-        game.movePlayer(dt, isArcade ? 1.15 : 1);
+        game.movePlayer(dt, isArcade ? PACE.federacao.moveMultArcade : 1);
         pickBestCall();
 
-        // Atualiza caminhões em deslocamento (Arcade usa progresso normalizado em 0.42s)
+        // Atualiza caminhões em deslocamento (Arcade usa progresso normalizado em ~0.53s)
         if (isArcade) {
           state.dispatches.forEach(d => {
             d.life = (d.life || 0) + dt;
-            d.progress = Math.min(1, (d.progress || 0) + dt * 2.4);
+            d.progress = Math.min(1, (d.progress || 0) + dt * PACE.federacao.truckSpeedArcade);
             d.x = d.sx + (d.tx - d.sx) * d.progress;
             d.y = d.sy + (d.ty - d.sy) * d.progress;
           });
@@ -1640,15 +1684,15 @@
 
     const obstacles = isArcade
       ? [
-          { x: 245, y: 170, vx: 0,   vy: 122,  minY: 98,  maxY: 268, spriteKind: 'obra', label: 'Obra' },
-          { x: 372, y: 315, vx: 0,   vy: -130, minY: 185, maxY: 422, spriteKind: 'docs', label: 'Papelada' },
-          { x: 530, y: 205, vx: 0,   vy: 125,  minY: 98,  maxY: 318, spriteKind: 'rain', label: 'Chuva' },
-          { x: 420, y: 248, vx: 112, vy: 0,    minX: 220, maxX: 620, spriteKind: 'obra', label: 'Desvio' },
+          { x: 245, y: 170, vx: 0, vy: PACE.cabula.obstacleSpeedsArcade[0],  minY: 98,  maxY: 268, spriteKind: 'obra', label: 'Obra' },
+          { x: 372, y: 315, vx: 0, vy: -PACE.cabula.obstacleSpeedsArcade[1], minY: 185, maxY: 422, spriteKind: 'docs', label: 'Papelada' },
+          { x: 530, y: 205, vx: 0, vy: PACE.cabula.obstacleSpeedsArcade[2],  minY: 98,  maxY: 318, spriteKind: 'rain', label: 'Chuva' },
+          { x: 420, y: 248, vx: PACE.cabula.obstacleSpeedsArcade[3], vy: 0,  minX: 220, maxX: 620, spriteKind: 'obra', label: 'Desvio' },
         ]
       : [
-          { x: 250, y: 235, vx: 0, vy: 85,  minY: 130, maxY: 360, spriteKind: 'obra', label: 'Trânsito' },
-          { x: 495, y: 245, vx: 0, vy: -95, minY: 120, maxY: 380, spriteKind: 'docs', label: 'Papelada' },
-          { x: 365, y: 240, vx: 85, vy: 0,  minX: 210, maxX: 540, spriteKind: 'rain', label: 'Chuva' },
+          { x: 250, y: 235, vx: 0, vy: PACE.cabula.obstacleSpeedsStory[0],  minY: 130, maxY: 360, spriteKind: 'obra', label: 'Trânsito' },
+          { x: 495, y: 245, vx: 0, vy: -PACE.cabula.obstacleSpeedsStory[1], minY: 120, maxY: 380, spriteKind: 'docs', label: 'Papelada' },
+          { x: 365, y: 240, vx: PACE.cabula.obstacleSpeedsStory[2], vy: 0,  minX: 210, maxX: 540, spriteKind: 'rain', label: 'Chuva' },
         ];
 
     const coffees = isArcade
@@ -1665,7 +1709,7 @@
       ssIndex: 0,
       step: 0, // 0 = Terminal, 1 = Programação, 2 = Entrega SS
       timer: 0,
-      targetLimit: 16,
+      targetLimit: PACE.cabula.storyTargetLimitSec,
       times: [],
       slowTimer: 0,
       hitCooldown: 0,
@@ -1800,9 +1844,9 @@
         }
 
         // Velocidade combina base + café/carimbo + dash - slow
-        let speedMult = isArcade ? 1.22 : 1.18;
-        if (state.boostTimer > 0) speedMult *= 1.24;
-        if (state.dashTimer > 0) speedMult *= 1.55;
+        let speedMult = isArcade ? PACE.cabula.moveMultArcade : PACE.cabula.moveMultStory;
+        if (state.boostTimer > 0) speedMult *= PACE.cabula.boostMult;
+        if (state.dashTimer > 0) speedMult *= PACE.cabula.dashMult;
         if (state.slowTimer > 0) speedMult = 0.52;
         game.movePlayer(dt, speedMult);
 
@@ -2054,7 +2098,7 @@
       const dx = game.player.x - 630;
       const dy = targetY - state.assessorY;
       const baseAngle = Math.atan2(dy, dx);
-      const speed = 175 + Math.random() * 55;
+      const speed = PACE.boss.projectileMinSpeed + Math.random() * (PACE.boss.projectileMaxSpeed - PACE.boss.projectileMinSpeed);
       const angles = (isArcade && game.player.x >= 450) ? [baseAngle - 0.22, baseAngle + 0.22] : [baseAngle];
       angles.forEach((ang, idx) => {
         state.projectiles.push({
@@ -2186,7 +2230,7 @@
         }
 
         // Assessor desliza atrás da mesa lançando ajustes e retorna do knockback horizontal
-        state.assessorY += state.assessorDir * 68 * dt;
+        state.assessorY += state.assessorDir * PACE.boss.assessorPatrolSpeed * dt;
         if (state.assessorY < 185) { state.assessorY = 185; state.assessorDir = 1; }
         if (state.assessorY > 300) { state.assessorY = 300; state.assessorDir = -1; }
         updateAssessorKnockback(dt);
@@ -2251,22 +2295,22 @@
           game.setActionLabel('🛡️ ESCUDO');
         }
 
-        // Telegrafia visual de 0.32s antes de disparar Ajustes
+        // Telegrafia visual de 0.40s antes de disparar Ajustes
         if (state.telegraphTimer > 0) {
           state.telegraphTimer -= dt;
           if (state.telegraphTimer <= 0) {
             state.telegraphTimer = 0;
             fireAjuste();
-            state.spawnTimer = (isArcade && game.player.x >= 450) ? 0.78 : 0.95;
+            state.spawnTimer = (isArcade && game.player.x >= 450) ? PACE.boss.cadenceArcadeDouble : PACE.boss.cadenceArcadeNormal;
           }
         } else {
           state.spawnTimer -= dt;
           if (state.spawnTimer <= 0) {
             if (isArcade) {
-              state.telegraphTimer = 0.32;
+              state.telegraphTimer = PACE.boss.telegraphSec;
             } else {
               fireAjuste();
-              state.spawnTimer = 1.15;
+              state.spawnTimer = PACE.boss.cadenceStory;
             }
           }
         }
@@ -2322,7 +2366,7 @@
         // Assessor em modo Boss atrás da mesa (ciclo suave de 6 quadros!)
         Sprites.drawCharacter(ctx, 738 + state.assessorOffsetX, state.assessorY, 'assessor', {
           dir: 'left',
-          frame: state.delivered ? 0 : (1 + (Math.floor(t * 9) % 6)),
+          frame: state.delivered ? 0 : (1 + (Math.floor(t * PACE.boss.assessorWalkFps) % 6)),
           bossAura: !state.delivered,
           time: t,
           tag: 'ASSESSOR',
@@ -2487,6 +2531,7 @@
   }
 
   return {
+    PACE,
     createBolandeira,
     createPiraja,
     createFederacao,

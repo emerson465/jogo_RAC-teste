@@ -1,7 +1,10 @@
 /**
  * ============================================================================
- * MOTOR SONORO CHIPTUNE 8-BIT / 16-BIT (Web Audio API — Zero Arquivos Externos)
+ * MOTOR SONORO PROCEDURAL CALMO (Web Audio API — Zero Arquivos Externos)
  * ============================================================================
+ * Trilhas originais longas (48–64 passos) com timbres quentes (triangle/sine),
+ * filtro passa-baixa (BiquadFilterNode) e envelope ADSR suave, preservando
+ * integralmente todos os efeitos sonoros (SFX) e timbres de fala.
  */
 (function (root, factory) {
   const api = factory(root);
@@ -16,56 +19,304 @@
   let paused = false;
   let masterGain = null;
   let musicGain = null;
+  let musicFilter = null;
   let sfxGain = null;
   let currentTrack = null;
   let seqTimer = null;
   let sfxTimers = [];
   let stepIdx = 0;
 
-  // Frequências musicais (Hz)
+  // Frequências musicais (Hz) — oitavas 2 a 6 para harmonia, baixo e melodia suaves
   const NOTE = {
     _: 0,
-    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08, B3: 246.94,
+    D2: 73.42, E2: 82.41, F2: 87.31, Fs2: 92.50, G2: 98.00, A2: 110.00, Bb2: 116.54, B2: 123.47,
+    C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Ab3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
     C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
     C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77, C6: 1046.50,
   };
 
-  // Trilhas sonoras leves estilo RPG 16-bit
+  // 7 trilhas originais calmas (48–64 passos, triangle/sine, lowpass quente, loops de ~11.5s a 17.6s)
   const TRACKS = {
     title: {
-      tempo: 155,
-      melody: ['C5','E5','G5','E5','A5','G5','E5','D5','C5','D5','E5','G5','F5','E5','D5','_'],
-      bass:   ['C3','_','G3','_','A3','_','E3','_','F3','_','C3','_','G3','_','G3','_'],
+      mood: 'serene-lofi',
+      tempo: 260,
+      lowpassHz: 1250,
+      melodyWave: 'triangle',
+      harmonyWave: 'sine',
+      bassWave: 'sine',
+      melodyVol: 0.16,
+      harmonyVol: 0.085,
+      bassVol: 0.20,
+      melody: [
+        'E4','_','G4','_','B4','_','A4','G4',
+        'E4','_','_','D4','C4','_','E4','_',
+        'A4','_','G4','_','F4','_','E4','_',
+        'D4','_','E4','G4','_','_','_','_',
+        'G4','_','B4','_','D5','_','B4','A4',
+        'A4','_','G4','E4','_','_','C4','D4',
+        'F4','_','A4','G4','F4','_','E4','D4',
+        'E4','_','D4','_','C4','_','_','_',
+      ],
+      harmony: [
+        'G3','_','B3','_','E4','_','B3','_',
+        'E3','_','G3','_','C4','_','G3','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'B3','_','D4','_','E4','_','D4','_',
+        'B3','_','D4','_','G4','_','D4','_',
+        'C4','_','E4','_','G4','_','E4','_',
+        'A3','_','C4','_','F4','_','C4','_',
+        'B3','_','D4','_','G3','_','_','_',
+      ],
+      bass: [
+        'C3','_','_','_','G2','_','_','_',
+        'A2','_','_','_','E3','_','_','_',
+        'F2','_','_','_','C3','_','_','_',
+        'G2','_','_','_','D3','_','_','_',
+        'E2','_','_','_','B2','_','_','_',
+        'A2','_','_','_','E3','_','_','_',
+        'D3','_','_','_','A2','_','_','_',
+        'G2','_','_','_','G2','_','_','_',
+      ],
     },
     rac: {
-      tempo: 195,
-      melody: ['E5','_','G5','E5','D5','C5','D5','_','F5','_','A5','G5','E5','D5','C5','_'],
-      bass:   ['C3','_','G3','_','F3','_','G3','_','A3','_','F3','_','G3','_','C3','_'],
+      mood: 'warm-acoustic',
+      tempo: 275,
+      lowpassHz: 1180,
+      melodyWave: 'sine',
+      harmonyWave: 'triangle',
+      bassWave: 'sine',
+      melodyVol: 0.17,
+      harmonyVol: 0.08,
+      bassVol: 0.20,
+      melody: [
+        'B4','_','A4','G4','_','_','D4','_',
+        'G4','_','Fs4','E4','_','_','B3','_',
+        'E4','_','G4','B4','_','A4','G4','_',
+        'Fs4','_','E4','D4','_','_','_','_',
+        'D4','_','Fs4','A4','_','B4','A4','_',
+        'G4','_','A4','B4','_','_','E4','_',
+        'C5','_','B4','A4','G4','_','E4','_',
+        'Fs4','_','A4','_','G4','_','_','_',
+      ],
+      harmony: [
+        'D4','_','Fs4','_','B3','_','D4','_',
+        'B3','_','D4','_','G3','_','B3','_',
+        'G3','_','B3','_','E4','_','B3','_',
+        'A3','_','D4','_','Fs4','_','D4','_',
+        'Fs3','_','A3','_','D4','_','A3','_',
+        'G3','_','B3','_','E4','_','B3','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'A3','_','D4','_','Fs3','_','_','_',
+      ],
+      bass: [
+        'G2','_','_','_','D3','_','_','_',
+        'E2','_','_','_','B2','_','_','_',
+        'C3','_','_','_','G2','_','_','_',
+        'D3','_','_','_','A2','_','_','_',
+        'B2','_','_','_','Fs2','_','_','_',
+        'E2','_','_','_','B2','_','_','_',
+        'A2','_','_','_','E3','_','_','_',
+        'D3','_','_','_','D2','_','_','_',
+      ],
     },
     moderniza: {
-      tempo: 125,
-      melody: ['A4','_','Eb5','_','A4','Eb5','D5','C5','A4','_','Eb5','_','F5','Eb5','D5','_'],
-      bass:   ['A3','A3','_','A3','E3','E3','_','E3','F3','F3','_','F3','E3','_','E3','_'],
+      mood: 'reflective-tension',
+      tempo: 240,
+      lowpassHz: 1120,
+      melodyWave: 'triangle',
+      harmonyWave: 'sine',
+      bassWave: 'triangle',
+      melodyVol: 0.15,
+      harmonyVol: 0.08,
+      bassVol: 0.19,
+      melody: [
+        'E4','_','C4','_','B4','_','A4','_',
+        'E4','_','A4','_','G4','_','F4','_',
+        'D4','_','F4','_','A4','_','G4','F4',
+        'E4','_','_','D4','E4','_','B3','_',
+        'C4','_','E4','_','A4','_','G4','E4',
+        'D4','_','E4','_','B3','_','_','_',
+      ],
+      harmony: [
+        'C4','_','E4','_','B3','_','E4','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'A3','_','C4','_','F4','_','C4','_',
+        'G3','_','B3','_','D4','_','B3','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'A3','_','B3','_','E4','_','B3','_',
+      ],
+      bass: [
+        'A2','_','_','E3','A2','_','_','_',
+        'F2','_','_','C3','F2','_','_','_',
+        'D3','_','_','A2','D3','_','_','_',
+        'E2','_','_','B2','E2','_','_','_',
+        'F2','_','_','C3','F2','_','_','_',
+        'E2','_','_','B2','E2','_','_','_',
+      ],
     },
     overworld: {
-      tempo: 165,
-      melody: ['G4','C5','D5','E5','G5','E5','D5','C5','A4','D5','E5','F5','E5','D5','B4','_'],
-      bass:   ['C3','_','E3','_','G3','_','E3','_','F3','_','A3','_','G3','_','G3','_'],
+      mood: 'coastal-adventure',
+      tempo: 250,
+      lowpassHz: 1350,
+      melodyWave: 'triangle',
+      harmonyWave: 'sine',
+      bassWave: 'sine',
+      melodyVol: 0.16,
+      harmonyVol: 0.085,
+      bassVol: 0.20,
+      melody: [
+        'G4','_','C5','B4','A4','_','G4','_',
+        'D4','_','G4','A4','B4','_','G4','_',
+        'E4','_','A4','G4','E4','_','D4','C4',
+        'A4','_','G4','F4','E4','_','_','_',
+        'G4','_','E4','G4','C5','_','B4','A4',
+        'F4','_','A4','G4','F4','_','D4','_',
+        'E4','_','G4','A4','G4','_','D4','_',
+        'E4','_','D4','_','C4','_','_','_',
+      ],
+      harmony: [
+        'E3','_','G3','_','C4','_','G3','_',
+        'G3','_','B3','_','D4','_','B3','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'F3','_','A3','_','C4','_','A3','_',
+        'E3','_','G3','_','C4','_','G3','_',
+        'A3','_','C4','_','F4','_','C4','_',
+        'B3','_','D4','_','E4','_','D4','_',
+        'G3','_','C4','_','E4','_','_','_',
+      ],
+      bass: [
+        'C3','_','_','_','G2','_','C3','_',
+        'B2','_','_','_','G2','_','B2','_',
+        'A2','_','_','_','E3','_','A2','_',
+        'F2','_','_','_','C3','_','F2','_',
+        'C3','_','_','_','G2','_','C3','_',
+        'D3','_','_','_','A2','_','D3','_',
+        'G2','_','_','_','D3','_','G2','_',
+        'C3','_','_','_','G2','_','_','_',
+      ],
     },
     mission: {
-      tempo: 138,
-      melody: ['E5','G5','A5','G5','E5','D5','C5','D5','E5','G5','A5','B5','A5','G5','E5','_'],
-      bass:   ['A3','E3','A3','E3','F3','C3','G3','D3','A3','E3','F3','C3','G3','D3','E3','_'],
+      mood: 'focused-groove',
+      tempo: 215,
+      lowpassHz: 1420,
+      melodyWave: 'triangle',
+      harmonyWave: 'sine',
+      bassWave: 'triangle',
+      melodyVol: 0.16,
+      harmonyVol: 0.08,
+      bassVol: 0.21,
+      melody: [
+        'D4','_','F4','A4','_','G4','F4','_',
+        'E4','_','G4','B4','_','A4','G4','_',
+        'E4','_','G4','C5','_','B4','A4','G4',
+        'E4','_','D4','C4','_','_','A3','_',
+        'D4','_','F4','A4','C5','_','A4','G4',
+        'F4','_','G4','A4','B4','_','G4','_',
+        'A4','_','G4','F4','D4','_','F4','_',
+        'E4','_','G4','_','E4','_','_','_',
+      ],
+      harmony: [
+        'F3','_','A3','C4','_','A3','F3','_',
+        'G3','_','B3','D4','_','B3','G3','_',
+        'E3','_','G3','B3','_','G3','E3','_',
+        'A3','_','C4','E4','_','C4','A3','_',
+        'F3','_','A3','C4','_','A3','F3','_',
+        'G3','_','B3','D4','_','B3','G3','_',
+        'F3','_','A3','D4','_','A3','F3','_',
+        'G3','_','A3','D4','_','C4','A3','_',
+      ],
+      bass: [
+        'D3','_','_','A2','D3','_','A2','_',
+        'G2','_','_','D3','G2','_','D3','_',
+        'C3','_','_','G2','C3','_','G2','_',
+        'A2','_','_','E3','A2','_','E3','_',
+        'D3','_','_','A2','D3','_','A2','_',
+        'G2','_','_','D3','G2','_','D3','_',
+        'Bb2','_','_','F2','Bb2','_','F2','_',
+        'A2','_','_','E3','A2','_','G2','_',
+      ],
     },
     boss: {
-      tempo: 112,
-      melody: ['D5','F5','A5','G5','F5','E5','D5','Cs5','D5','F5','A5','Bb4','A5','G5','F5','E5'],
-      bass:   ['D3','D3','A3','D3','Bb3','Bb3','F3','Bb3','G3','G3','D3','G3','A3','A3','E3','A3'],
+      mood: 'controlled-tension',
+      tempo: 200,
+      lowpassHz: 1300,
+      melodyWave: 'triangle',
+      harmonyWave: 'sine',
+      bassWave: 'triangle',
+      melodyVol: 0.16,
+      harmonyVol: 0.08,
+      bassVol: 0.22,
+      melody: [
+        'D4','_','F4','A4','_','G4','F4','E4',
+        'D4','_','F4','_','Bb4','_','A4','G4',
+        'G4','_','Bb4','A4','G4','_','F4','E4',
+        'E4','_','G4','_','A4','_','_','_',
+        'A4','_','G4','F4','A4','_','C5','A4',
+        'G4','_','E4','G4','C5','_','Bb4','A4',
+        'F4','_','G4','A4','G4','_','F4','D4',
+        'E4','_','F4','E4','Cs4','_','_','_',
+      ],
+      harmony: [
+        'A3','_','D4','_','F4','_','A3','_',
+        'Bb3','_','D4','_','F4','_','D4','_',
+        'G3','_','Bb3','_','D4','_','Bb3','_',
+        'A3','_','Cs4','_','E4','_','Cs4','_',
+        'A3','_','D4','_','F4','_','D4','_',
+        'G3','_','C4','_','E4','_','C4','_',
+        'F3','_','Bb3','_','D4','_','Bb3','_',
+        'A3','_','D4','_','Cs4','_','A3','_',
+      ],
+      bass: [
+        'D2','_','A2','_','D3','_','A2','_',
+        'Bb2','_','F2','_','Bb2','_','F2','_',
+        'G2','_','D3','_','G2','_','D3','_',
+        'A2','_','E3','_','A2','_','G2','_',
+        'D2','_','A2','_','D3','_','A2','_',
+        'C3','_','G2','_','C3','_','G2','_',
+        'Bb2','_','F2','_','Bb2','_','F2','_',
+        'A2','_','E3','_','A2','_','E2','_',
+      ],
     },
     victory: {
-      tempo: 150,
-      melody: ['C5','E5','G5','C6','B5','A5','G5','_','A5','G5','F5','E5','D5','E5','C5','_'],
-      bass:   ['C3','G3','C3','G3','F3','C3','G3','_','F3','C3','G3','D3','G3','G3','C3','_'],
+      mood: 'warm-celebration',
+      tempo: 235,
+      lowpassHz: 1500,
+      melodyWave: 'triangle',
+      harmonyWave: 'sine',
+      bassWave: 'sine',
+      melodyVol: 0.17,
+      harmonyVol: 0.09,
+      bassVol: 0.20,
+      melody: [
+        'C5','_','A4','G4','F4','_','A4','_',
+        'G4','_','C5','_','E5','_','D5','C5',
+        'A4','_','G4','F4','A4','_','G4','_',
+        'F4','_','G4','A4','_','_','_','_',
+        'A4','_','C5','D5','C5','_','A4','F4',
+        'E4','_','G4','A4','C5','_','A4','_',
+        'G4','_','A4','Bb4','A4','_','G4','F4',
+        'G4','_','A4','_','F4','_','_','_',
+      ],
+      harmony: [
+        'A3','_','C4','_','E4','_','C4','_',
+        'G3','_','C4','_','E4','_','C4','_',
+        'A3','_','C4','_','F4','_','C4','_',
+        'F3','_','A3','_','D4','_','A3','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'A3','_','C4','_','E4','_','C4','_',
+        'G3','_','Bb3','_','D4','_','Bb3','_',
+        'G3','_','C4','_','E4','_','_','_',
+      ],
+      bass: [
+        'F2','_','_','_','C3','_','_','_',
+        'E2','_','_','_','C3','_','_','_',
+        'D3','_','_','_','A2','_','_','_',
+        'Bb2','_','_','_','F2','_','_','_',
+        'F2','_','_','_','C3','_','_','_',
+        'A2','_','_','_','E3','_','_','_',
+        'G2','_','_','_','D3','_','_','_',
+        'C3','_','_','_','G2','_','_','_',
+      ],
     },
   };
 
@@ -79,8 +330,14 @@
       masterGain.connect(ctx.destination);
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = 0.22;
+      musicGain.gain.value = 0.26;
       musicGain.connect(masterGain);
+
+      musicFilter = ctx.createBiquadFilter();
+      musicFilter.type = 'lowpass';
+      musicFilter.frequency.value = 1300;
+      musicFilter.Q.value = 0.7;
+      musicFilter.connect(musicGain);
 
       sfxGain = ctx.createGain();
       sfxGain.gain.value = 0.55;
@@ -90,6 +347,42 @@
       ctx.resume().catch(() => {});
     }
     return ctx;
+  }
+
+  function applyTrackFilter(track) {
+    if (!ctx || !musicFilter || !track) return;
+    const cutoff = track.lowpassHz || 1300;
+    try {
+      musicFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.08);
+    } catch (_) {
+      musicFilter.frequency.value = cutoff;
+    }
+  }
+
+  function playMusicNote(freq, dur, type, vol = 0.16, opts = {}) {
+    const c = ensureContext();
+    if (!c || !freq || muted) return;
+    const now = c.currentTime + (opts.delay || 0);
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    const attack = Math.min(opts.attack || 0.022, dur * 0.35);
+    const sustain = Math.max(0.25, Math.min(0.95, opts.sustain || 0.62));
+    const release = opts.release !== undefined ? opts.release : 0.12;
+    const endTime = now + dur + release;
+
+    osc.type = type === 'sine' ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Envelope ADSR suave sem cliques
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + attack);
+    g.gain.linearRampToValueAtTime(vol * sustain, now + Math.min(dur * 0.72, attack + 0.14));
+    g.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+    osc.connect(g);
+    g.connect(musicFilter || musicGain);
+    osc.start(now);
+    osc.stop(endTime + 0.02);
   }
 
   function playTone(freq, dur, type, targetGain, vol = 0.25, delay = 0, slideTo = null) {
@@ -147,17 +440,40 @@
     const track = TRACKS[currentTrack];
     if (!track) return;
     const trackName = currentTrack;
+    applyTrackFilter(track);
     const tick = () => {
       if (currentTrack !== trackName || muted || paused) {
         pauseSequencer();
         return;
       }
       if (ctx && ctx.state === 'running') {
-        const mNote = track.melody[stepIdx % track.melody.length];
-        const bNote = track.bass[stepIdx % track.bass.length];
-        const dur = (track.tempo / 1000) * 0.85;
-        if (NOTE[mNote]) playTone(NOTE[mNote], dur, 'square', musicGain, 0.14);
-        if (NOTE[bNote]) playTone(NOTE[bNote], dur * 1.1, 'triangle', musicGain, 0.24);
+        const len = track.melody.length;
+        const idx = stepIdx % len;
+        const mNote = track.melody[idx];
+        const hNote = track.harmony ? track.harmony[idx % track.harmony.length] : '_';
+        const bNote = track.bass[idx % track.bass.length];
+        const stepSec = track.tempo / 1000;
+        if (NOTE[mNote]) {
+          playMusicNote(NOTE[mNote], stepSec * 1.15, track.melodyWave || 'triangle', track.melodyVol || 0.16, {
+            attack: 0.022,
+            sustain: 0.60,
+            release: 0.13,
+          });
+        }
+        if (NOTE[hNote]) {
+          playMusicNote(NOTE[hNote], stepSec * 1.45, track.harmonyWave || 'sine', track.harmonyVol || 0.085, {
+            attack: 0.03,
+            sustain: 0.65,
+            release: 0.18,
+          });
+        }
+        if (NOTE[bNote]) {
+          playMusicNote(NOTE[bNote], stepSec * 1.9, track.bassWave || 'sine', track.bassVol || 0.20, {
+            attack: 0.025,
+            sustain: 0.72,
+            release: 0.20,
+          });
+        }
         stepIdx++;
       }
     };
@@ -326,8 +642,55 @@
     }
   }
 
+  function freezeTracksSnapshot() {
+    const out = {};
+    Object.keys(TRACKS).forEach(k => {
+      const t = TRACKS[k];
+      out[k] = Object.freeze({
+        mood: t.mood,
+        tempo: t.tempo,
+        lowpassHz: t.lowpassHz,
+        melodyWave: t.melodyWave,
+        harmonyWave: t.harmonyWave,
+        bassWave: t.bassWave,
+        melody: Object.freeze(t.melody.slice()),
+        harmony: Object.freeze((t.harmony || []).slice()),
+        bass: Object.freeze(t.bass.slice()),
+      });
+    });
+    return Object.freeze(out);
+  }
+
+  const FROZEN_TRACKS = freezeTracksSnapshot();
+
+  function getTrackInfo(name) {
+    const build = (k) => {
+      const t = TRACKS[k];
+      if (!t) return null;
+      return Object.freeze({
+        name: k,
+        mood: t.mood,
+        steps: t.melody.length,
+        tempo: t.tempo,
+        loopDurationMs: t.melody.length * t.tempo,
+        melodyWave: t.melodyWave,
+        harmonyWave: t.harmonyWave,
+        bassWave: t.bassWave,
+        lowpassHz: t.lowpassHz,
+        filterType: 'lowpass',
+      });
+    };
+    if (name !== undefined) return build(name);
+    const all = {};
+    Object.keys(TRACKS).forEach(k => { all[k] = build(k); });
+    return Object.freeze(all);
+  }
+
   return {
     SPEAKER_PITCH: Object.freeze({ ...SPEAKER_PITCH }),
+    NOTE: Object.freeze({ ...NOTE }),
+    TRACKS: FROZEN_TRACKS,
+    getTrackInfo,
     unlock,
     playMusic,
     stopMusic,

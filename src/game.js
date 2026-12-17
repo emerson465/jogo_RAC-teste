@@ -229,10 +229,16 @@
     };
   }
 
+  // Constantes de ritmo calibradas (~20-25% mais calmas mantendo fluidez)
+  const TYPEWRITER_CHAR_SEC = 0.024;
+  const CELEBRATION_CREDIT_SEC = 4.2;
+  const BARK_DEFAULT_SEC = 4.6;
+  const FLOATING_TEXT_LIFE_SEC = 1.65;
+
   // Jogadora (Gerente da OETR) com suavização de velocidade, caminhada e corrida (Shift / Cabula / Boss)
   const player = {
     x: 112, y: 245, vx: 0, vy: 0, dir: 'right',
-    frame: 0, walkTimer: 0, lastStepCol: 0, speed: 175, running: false, celebrating: false,
+    frame: 0, walkTimer: 0, lastStepCol: 0, speed: 138, running: false, celebrating: false,
   };
 
   // Câmera adaptativa & viewport (Desktop 800x450 preservado; Mobile com zoom 1:1)
@@ -335,12 +341,12 @@
       const v = this.getMoveVector();
       const mag = Math.hypot(v.x, v.y);
       const isSprintMode = !!(keys['ShiftLeft'] || keys['ShiftRight'] || (activeMinigame && ['cabula', 'boss'].includes(activeMinigame.state.name) && speedMult >= 1));
-      const finalMult = speedMult * (keys['ShiftLeft'] || keys['ShiftRight'] ? 1.28 : 1);
+      const finalMult = speedMult * (keys['ShiftLeft'] || keys['ShiftRight'] ? 1.22 : 1);
       const targetVx = mag > 0.06 ? v.x * player.speed * finalMult : 0;
       const targetVy = mag > 0.06 ? v.y * player.speed * finalMult : 0;
 
       // Aceleração e frenagem suaves independentes de FPS
-      const accel = mag > 0.06 ? 18 : 22;
+      const accel = mag > 0.06 ? 13 : 16;
       const blend = 1 - Math.exp(-accel * dt);
       player.vx += (targetVx - player.vx) * blend;
       player.vy += (targetVy - player.vy) * blend;
@@ -369,7 +375,7 @@
 
         player.running = isSprintMode && curSpeed > player.speed * 0.9;
         // Ritmo da animação sincronizado à velocidade (8 quadros contínuos!)
-        const fps = player.running ? 16 : (10.5 + (curSpeed / player.speed) * 3.0);
+        const fps = player.running ? 12 : (8.0 + (curSpeed / player.speed) * 2.5);
         player.walkTimer += dt * fps;
         const cycleLen = 8;
         const stepCol = 1 + (Math.floor(player.walkTimer) % cycleLen);
@@ -407,7 +413,7 @@
         });
       }
     },
-    showBark(text, speaker = 'gerente', duration = 3.8) {
+    showBark(text, speaker = 'gerente', duration = BARK_DEFAULT_SEC) {
       Sprites.setPortraitImg(el.barkPortrait, speaker, 'confiante');
       el.barkText.textContent = text;
       el.barkBanner.classList.remove('hidden');
@@ -460,7 +466,7 @@
       }
     },
     addFloatingText(x, y, text, color = '#4ade80') {
-      floatingTexts.push({ x, y, text, color, life: 1.35 });
+      floatingTexts.push({ x, y, text, color, life: FLOATING_TEXT_LIFE_SEC });
     },
     finishMinigame(id) {
       onMinigameFinished(id);
@@ -1935,8 +1941,8 @@
     // Efeito máquina de escrever no diálogo (Modo História)
     if (dlgCurrent && dlgCharIdx < dlgCurrent.text.length) {
       dlgTextTimer += dt;
-      while (dlgTextTimer >= 0.018 && dlgCharIdx < dlgCurrent.text.length) {
-        dlgTextTimer -= 0.018;
+      while (dlgTextTimer >= TYPEWRITER_CHAR_SEC && dlgCharIdx < dlgCurrent.text.length) {
+        dlgTextTimer -= TYPEWRITER_CHAR_SEC;
         dlgCharIdx++;
         if (dlgCharIdx % 4 === 0) Audio.sfx.talk(dlgCurrent.speaker);
       }
@@ -1948,7 +1954,7 @@
 
     if (state.scene === 'CELEBRATION') {
       creditTimer += dt;
-      if (creditTimer >= 3.2) {
+      if (creditTimer >= CELEBRATION_CREDIT_SEC) {
         creditTimer = 0;
         creditIdx++;
         updateCelebrationSpeech();
@@ -2078,7 +2084,7 @@
       const selNode = Maps.OVERWORLD_NODES.find(n => n.id === state.overworldSelected);
       if (selNode) {
         Sprites.drawCharacter(ctx, selNode.x - 32, selNode.y + 8, 'gerente', {
-          dir: 'right', frame: 1 + (Math.floor(time * 11) % 8), scale: 0.9, time,
+          dir: 'right', frame: 1 + (Math.floor(time * 8.5) % 8), scale: 0.9, time,
         });
       }
     } else {

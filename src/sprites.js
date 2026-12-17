@@ -103,7 +103,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 0.92,
         footRatio: 552 / 576,
         zeroCelebJump: true,
@@ -116,7 +116,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 0.93,
         footRatio: 536 / 576,
         zeroCelebJump: false,
@@ -127,7 +127,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 0.9449,
         footRatio: 566 / 576,
         zeroCelebJump: true,
@@ -140,7 +140,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 0.92,
         footRatio: 537 / 576,
         zeroCelebJump: false,
@@ -151,7 +151,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 1.0938,
         footRatio: 613 / 672,
         zeroCelebJump: true,
@@ -164,7 +164,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 0.9467,
         footRatio: 525 / 576,
         zeroCelebJump: false,
@@ -175,7 +175,7 @@
         layout: 'sequential',
         cols: 8,
         rows: 4,
-        fps: 7.5,
+        fps: 6.0,
         animScale: 0.9524,
         footRatio: 534 / 576,
         zeroCelebJump: true,
@@ -431,8 +431,8 @@
     const frame = opts.frame || 0;
     const t = opts.time || 0;
     const isMoving = frame !== 0;
-    const idleBreath = !isMoving && !opts.celebrate ? Math.sin(t * 4 + cx * 0.1) * 1.1 : 0;
-    const jumpBob = opts.celebrate ? Math.abs(Math.sin(t * 8.5 + cx * 0.05)) * 9 : (frame % 2 === 1 ? 3 : 0);
+    const idleBreath = !isMoving && !opts.celebrate ? Math.sin(t * 3.0 + cx * 0.1) * 1.1 : 0;
+    const jumpBob = opts.celebrate ? Math.abs(Math.sin(t * 6.4 + cx * 0.05)) * 9 : (frame % 2 === 1 ? 3 : 0);
     const walkSwing = frame === 1 ? -2.4 : frame === 3 ? 2.4 : 0;
     const OL = '#0f172a'; // Outline 16-bit nítido
 
@@ -458,13 +458,13 @@
       let row = DIR_TO_ROW[dir] !== undefined ? DIR_TO_ROW[dir] : 0;
       let col = 0;
 
-      const celebWave = opts.celebrate ? Math.abs(Math.sin(t * 7.8 + cx * 0.05)) : 0;
+      const celebWave = opts.celebrate ? Math.abs(Math.sin(t * 5.8 + cx * 0.05)) : 0;
       const celebJump = (animSpec && animSpec.zeroCelebJump) ? 0 : celebWave * 9;
 
       if (animSpec && animSpec.layout === 'sequential') {
         // Quadros sequenciais em grade 8x4 (varrendo linhas x colunas de forma fluida)
         const totalSeq = maxCols * maxRows;
-        const seqFps = animSpec.fps || 7.5;
+        const seqFps = animSpec.fps || 6.0;
         const seqIdx = Math.floor(t * seqFps) % totalSeq;
         row = Math.floor(seqIdx / maxCols);
         col = seqIdx % maxCols;
@@ -482,7 +482,7 @@
           col = (frame - 1) % maxCols;
         } else if (dir === 'down') {
           const idleTotal = (maxRows - 4) * maxCols;
-          const idleIdx = Math.floor(t * 7.5) % idleTotal;
+          const idleIdx = Math.floor(t * 6.0) % idleTotal;
           row = 4 + Math.floor(idleIdx / maxCols);
           col = idleIdx % maxCols;
         } else {
@@ -534,7 +534,7 @@
 
       // Aura de Boss no Assessor
       if (opts.bossAura) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 10);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 7.5);
         const grad = ctx.createRadialGradient(0, -24, 8, 0, -24, 34 + pulse * 7);
         grad.addColorStop(0, 'rgba(239, 68, 68, 0.52)');
         grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
@@ -614,7 +614,7 @@
 
       // Aura de Boss no Assessor
       if (opts.bossAura) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 10);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 7.5);
         const grad = ctx.createRadialGradient(0, -24, 8, 0, -24, 34 + pulse * 7);
         grad.addColorStop(0, 'rgba(239, 68, 68, 0.52)');
         grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
@@ -625,7 +625,7 @@
       // Animação estilo Stardew / Paper RPG: pulo de passo, balanço lateral e respiração
       ctx.save();
       ctx.translate(0, -jumpBob);
-      const tilt = isMoving ? (frame === 1 ? -0.075 : frame === 3 ? 0.075 : 0) : (opts.celebrate ? Math.sin(t * 12 + cx) * 0.06 : 0);
+      const tilt = isMoving ? (frame === 1 ? -0.075 : frame === 3 ? 0.075 : 0) : (opts.celebrate ? Math.sin(t * 9 + cx) * 0.06 : 0);
       if (tilt) ctx.rotate(tilt);
       const sx = (dir === 'left' ? -1 : 1) * (1 + idleBreath * 0.014);
       const sy = 1 - idleBreath * 0.016;
@@ -676,7 +676,7 @@
 
     // Aura de Boss no Assessor
     if (opts.bossAura) {
-      const pulse = 0.5 + 0.5 * Math.sin(t * 10);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 7.5);
       const grad = ctx.createRadialGradient(0, -18, 6, 0, -18, 30 + pulse * 6);
       grad.addColorStop(0, 'rgba(239, 68, 68, 0.48)');
       grad.addColorStop(1, 'rgba(239, 68, 68, 0)');

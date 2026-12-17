@@ -3,7 +3,7 @@
  * MOTOR DO MODO ARCADE (≤ 2 MIN) — OETR: MISSÃO MODERNIZA
  * ============================================================================
  * - Relógio global único regressivo de 02:00 (120.000 ms) em fixed timestep
- * - Pausa apenas nos cartões relâmpago (~800 ms) entre etapas
+ * - Pausa apenas nos cartões relâmpago (1000 ms) entre etapas
  * - NÃO pausa em visibilitychange
  * - Etapas 1..4 com trava anti-atolamento de ~25.000 ms cada
  * - Pool finito de pontos em todas as etapas (sem farm infinito)
@@ -23,7 +23,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : window, function (Scoring) {
   const TOTAL_TIME_MS = Scoring ? Scoring.TOTAL_TIME_MS : 120000;
   const STAGE_ANTI_STALL_MS = Scoring ? Scoring.STAGE_ANTI_STALL_MS : 25000;
-  const FLASH_CARD_MS = Scoring ? Scoring.FLASH_CARD_MS : 800;
+  const FLASH_CARD_MS = 1000; // 50 passos exatos de 20ms (4x1000ms = 4s, folga ampla na margem de 20s do servidor)
   const FIXED_STEP_MS = Scoring ? Scoring.FIXED_STEP_MS : 20; // 50 Hz exact ms fixed timestep (sem drift de ponto flutuante)
 
   const COMBO_MULTIPLIERS = Scoring ? Scoring.COMBO_MULTIPLIERS.slice() : [1.0, 1.5, 2.0, 3.0];
@@ -520,7 +520,7 @@
       blurCount: 0,
       hiddenMs: 0,
 
-      // Pausas exclusivas de cartão relâmpago (~800 ms)
+      // Pausas exclusivas de cartão relâmpago (1000 ms)
       inFlashCard: false,
       flashCardRemainingMs: 0,
       flashCardInfo: null,
