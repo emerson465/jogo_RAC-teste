@@ -32,29 +32,38 @@
   /**
    * Calcula layout sem distorção (aspect 1:1) a partir das dimensões CSS do canvas.
    */
-  function computeViewportLayout({ cssW, cssH, innerW, innerH, scene = 'BOLANDEIRA', dpr = 1 } = {}) {
+  function computeViewportLayout({ cssW, cssH, innerW, innerH, scene = 'BOLANDEIRA', dpr = 1, isTouchDevice } = {}) {
     const safeCssW = Math.max(1, Number(cssW) || WORLD_W);
     const safeCssH = Math.max(1, Number(cssH) || WORLD_H);
     const safeInnerW = Math.max(1, Number(innerW) || safeCssW);
     const safeInnerH = Math.max(1, Number(innerH) || safeCssH);
+    const safeDpr = clamp(Number(dpr) || 1, 1, 2);
 
+    const hasTouchFlag = typeof isTouchDevice === 'boolean';
     const isPortrait = safeInnerW < safeInnerH || safeCssW < safeCssH;
-    const isLandscapeMobile = !isPortrait && safeInnerH <= 540;
+    const isLandscapeMobile = !isPortrait && (hasTouchFlag ? (isTouchDevice && safeInnerH <= 540) : (safeInnerH <= 540));
     const isDesktop = !isPortrait && !isLandscapeMobile;
     const sceneKind = getViewportModeForScene(scene);
 
     if (isDesktop) {
+      const canvasW = Math.max(WORLD_W, Math.round(safeCssW * safeDpr));
+      const canvasH = Math.max(WORLD_H, Math.round(safeCssH * safeDpr));
+      const renderScaleX = canvasW / WORLD_W;
+      const renderScaleY = canvasH / WORLD_H;
       return {
         mode: 'desktop',
         sceneKind,
         isPortrait: false,
         isLandscapeMobile: false,
         isDesktop: true,
-        dpr: 1,
+        isTouchDevice: hasTouchFlag ? isTouchDevice : false,
+        dpr: safeDpr,
         screenW: WORLD_W,
         screenH: WORLD_H,
-        canvasW: WORLD_W,
-        canvasH: WORLD_H,
+        canvasW,
+        canvasH,
+        renderScaleX,
+        renderScaleY,
         viewW: WORLD_W,
         viewH: WORLD_H,
         worldScale: 1,
@@ -63,7 +72,6 @@
       };
     }
 
-    const safeDpr = clamp(Number(dpr) || 1, 1, 2);
     const screenW = safeCssW;
     const screenH = safeCssH;
     const canvasW = Math.max(1, Math.round(screenW * safeDpr));

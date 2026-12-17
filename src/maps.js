@@ -705,7 +705,11 @@ window.OETR.Maps = (function () {
   function drawOverworld(ctx, state, t, selectedId, opts = {}) {
     const bg = window.OETR.Sprites.getBgImage && window.OETR.Sprites.getBgImage('overworld');
     if (bg) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bg, 0, 0, W, H);
+      ctx.restore();
       // Brilhos cintilantes suaves sobre o mar
       ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
       for (let i = 0; i < 14; i++) {
@@ -1502,7 +1506,11 @@ window.OETR.Maps = (function () {
   function drawCelebration(ctx, t, isTitle = false) {
     const bg = window.OETR.Sprites.getBgImage && window.OETR.Sprites.getBgImage('title');
     if (bg) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bg, 0, 0, W, H);
+      ctx.restore();
       // Leve cintilação dourada nas águas do pôr do sol
       ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
       for (let i = 0; i < 12; i++) {

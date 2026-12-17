@@ -75,6 +75,15 @@
     btnAction:     document.getElementById('btn-action'),
     bossControls:  document.getElementById('boss-controls'),
     btnBossAction: document.getElementById('btn-boss-action'),
+    fedControls:   document.getElementById('federacao-controls'),
+    desktopTopBand:    document.getElementById('desktop-top-band'),
+    desktopBottomBand: document.getElementById('desktop-bottom-band'),
+    dtbBadge:          document.getElementById('dtb-badge'),
+    dtbTitle:          document.getElementById('dtb-title'),
+    dtbHint:           document.getElementById('dtb-hint'),
+    dtbProgressWrap:   document.getElementById('dtb-progress-wrap'),
+    dtbMetric:         document.getElementById('dtb-metric'),
+    dtbFill:           document.getElementById('dtb-fill'),
 
     // Elementos do Modo Arcade
     storyHudLeft:       document.getElementById('story-hud-left'),
@@ -208,8 +217,19 @@
   let arcadeHiddenStartMs = 0;
   let lastBlurRecordedAt = 0;
 
+  function isCoarseTouchDevice() {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      return true;
+    }
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+      return false;
+    }
+    return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  }
+
   function detectPlatform() {
-    return (('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.innerWidth <= 820) ? 'mobile' : 'desktop';
+    return (isCoarseTouchDevice() || window.innerWidth <= 540) ? 'mobile' : 'desktop';
   }
 
   function bindTap(target, handler) {
@@ -248,27 +268,263 @@
 
   // Câmera adaptativa & viewport (Desktop 800x450 preservado; Mobile com zoom 1:1)
   const camera = { x: 0, y: 0 };
+  const initialTouch = isCoarseTouchDevice();
   let vpLayout = Viewport
-    ? Viewport.computeViewportLayout({ cssW: 800, cssH: 450, innerW: 1280, innerH: 720, scene: 'TITLE', dpr: 1 })
-    : { mode: 'desktop', sceneKind: 'celebration', isPortrait: false, isLandscapeMobile: false, isDesktop: true, dpr: 1, screenW: 800, screenH: 450, canvasW: 800, canvasH: 450, viewW: 800, viewH: 450, worldScale: 1 };
+    ? Viewport.computeViewportLayout({ cssW: 800, cssH: 450, innerW: 1280, innerH: 720, scene: 'TITLE', dpr: 1, isTouchDevice: initialTouch })
+    : { mode: 'desktop', sceneKind: 'celebration', isPortrait: false, isLandscapeMobile: false, isDesktop: true, isTouchDevice: initialTouch, dpr: 1, screenW: 800, screenH: 450, canvasW: 800, canvasH: 450, renderScaleX: 1, renderScaleY: 1, viewW: 800, viewH: 450, worldScale: 1 };
+
+  let lastDesktopBandW = 0;
+  let lastTopBandCache = { badge: '', title: '', hint: '', showProgress: null, metric: '', pct: '', tone: '' };
+
+  function updateDesktopBandWidth() {
+    if (!el.appShell || !vpLayout || !vpLayout.isDesktop || !el.stage) return;
+    const isShort = window.innerHeight <= 580;
+    const availW = Math.max(320, window.innerWidth - (isShort ? 16 : 20));
+    const stageRect = el.stage.getBoundingClientRect();
+    const stageW = stageRect.width > 0 ? Math.round(stageRect.width) : availW;
+    const targetCap = Math.min(availW, 1360);
+    const bandW = Math.min(availW, Math.max(stageW, targetCap));
+    if (bandW !== lastDesktopBandW) {
+      lastDesktopBandW = bandW;
+      el.appShell.style.setProperty('--desktop-band-w', `${bandW}px`);
+    }
+  }
+
+  function syncDesktopBandsLayout(layout) {
+    if (!el.appShell) return;
+    const isDesktop = !!(layout && layout.isDesktop);
+    const inTitle = state.scene === 'TITLE';
+    const showBands = isDesktop && !inTitle;
+
+    el.appShell.classList.toggle('desktop-mode', isDesktop);
+    el.appShell.classList.toggle('mobile-mode', !isDesktop);
+    el.appShell.classList.toggle('desktop-compact', isDesktop && window.innerHeight <= 820);
+    el.appShell.classList.toggle('desktop-short', isDesktop && window.innerHeight <= 580);
+
+    if (el.desktopTopBand) el.desktopTopBand.classList.toggle('hidden', !showBands);
+    if (el.desktopBottomBand) el.desktopBottomBand.classList.toggle('hidden', !showBands);
+
+    const targetParent = (isDesktop && el.desktopBottomBand) ? el.desktopBottomBand : el.stage;
+    if (targetParent) {
+      [el.barkBanner, el.owBar, el.dlgBox, el.fedControls, el.bossControls].forEach(node => {
+        if (node && node.parentElement !== targetParent) {
+          targetParent.appendChild(node);
+        }
+      });
+    }
+
+    if (isDesktop) {
+      updateDesktopBandWidth();
+    }
+  }
+
+  function updateDesktopTopBand() {
+    if (!el.desktopTopBand || !vpLayout || !vpLayout.isDesktop || state.scene === 'TITLE') return;
+
+    const barkVisible = !!(el.barkBanner && !el.barkBanner.classList.contains('hidden'));
+    const dlgVisible = !!(el.dlgBox && !el.dlgBox.classList.contains('hidden'));
+    const bottomHasMessage = barkVisible || dlgVisible;
+
+    let badge = 'MISSÃO';
+    let title = '';
+    let hint = '';
+    let showProgress = false;
+    let metric = '';
+    let pct = 0;
+    let tone = 'info';
+
+    const mg = activeMinigame && activeMinigame.state ? activeMinigame.state : null;
+    if (mg && mg.name === 'bolandeira') {
+      const doneVal = mg.isArcade ? mg.perfectHits : mg.cleanedCount;
+      pct = Math.round((doneVal / mg.pvs.length) * 100);
+      badge = mg.isArcade ? '💧 HIDROJATO ARCADE' : '💧 REDES LAVADAS';
+      title = mg.isArcade ? 'ACERTOS VERDES • BOLANDEIRA' : 'REDES LAVADAS • BOLANDEIRA';
+      hint = bottomHasMessage
+        ? ''
+        : (mg.activePv
+          ? '[ESPAÇO] ou clique na faixa verde!'
+          : 'Aproxime-se ou clique em um PV');
+      showProgress = true;
+      metric = `${doneVal}/${mg.pvs.length} (${pct}%)`;
+      tone = pct >= 100 ? 'ok' : 'info';
+    } else if (mg && mg.name === 'piraja') {
+      const pPct = Math.min(100, Math.round(mg.pressure));
+      badge = mg.isArcade ? '🔧 PIRAJÁ ARCADE' : '🔧 IVRE — PIRAJÁ';
+      title = `CIRCUITO ${mg.circuitIdx + 1}/2 • HYDROSSISTEM`;
+      hint = bottomHasMessage ? '' : 'Clique ou Setas + [ESPAÇO] nos canos';
+      showProgress = true;
+      metric = `Pressão ${pPct}% · IVRE ${mg.ivreScore}%`;
+      pct = pPct;
+      tone = pPct >= 75 ? 'danger' : (pPct >= 45 ? 'warn' : 'ok');
+    } else if (mg && mg.name === 'federacao') {
+      const sel = mg.selectedCall;
+      const hasOpen = mg.calls.some(c => !c.resolved);
+      badge = mg.isArcade ? '🏘️ FEDERAÇÃO ARCADE' : '🏘️ INDICADOR ISE';
+      title = mg.isArcade
+        ? `CHAMADOS: ${mg.resolvedTotal}/${mg.totalQuota} • ONDA ${mg.waveIdx + 1}/3`
+        : `ONDA ${mg.waveIdx + 1}/3 • REDES & RAMAIS`;
+      if (bottomHasMessage) {
+        hint = '';
+      } else if (sel && !sel.resolved) {
+        hint = `📢 "${sel.label}"`;
+      } else {
+        hint = hasOpen ? 'Clique no chamado ou [ESPAÇO]' : '✅ Onda concluída!';
+      }
+      showProgress = true;
+      metric = `ISE ${mg.iseLevel}%`;
+      pct = Math.max(0, Math.min(100, mg.iseLevel));
+      tone = mg.iseLevel <= 25 ? 'ok' : 'warn';
+    } else if (mg && mg.name === 'cabula') {
+      const stepNames = ['1. TERMINAL', '2. PROGRAMAÇÃO', '3. ENTREGA SS'];
+      if (mg.isArcade) {
+        badge = '⏱️ CABULA ARCADE';
+        title = `PASSO ${mg.step + 1}/3: ${stepNames[mg.step]}`;
+        hint = bottomHasMessage ? '' : 'Desvie e use ⚡ DASH [ESPAÇO]';
+        showProgress = true;
+        metric = `🏁 ROTA: ${mg.step}/3`;
+        pct = Math.round((mg.step / 3) * 100);
+        tone = 'ok';
+      } else {
+        const ratio = Math.min(1, mg.timer / mg.targetLimit);
+        badge = '⏱️ INDICADOR IRE';
+        title = `SS #0${mg.ssIndex + 1}/3 • ${stepNames[mg.step]}`;
+        hint = bottomHasMessage ? '' : 'Terminal → Prog. → Entrega SS!';
+        showProgress = true;
+        metric = `⏱️ IRE: ${mg.timer.toFixed(1)}s`;
+        pct = Math.round(ratio * 100);
+        tone = ratio < 0.72 ? 'ok' : (ratio < 1 ? 'warn' : 'danger');
+      }
+    } else if (mg && mg.name === 'boss') {
+      const prog = Math.max(0, Math.min(1, (player.x - 60) / (580 - 60)));
+      const atDesk = player.x >= 578 && Math.abs(player.y - 242) < 92;
+      badge = mg.isArcade ? '📜 BOSS ARCADE' : '📜 BOSS FINAL';
+      title = mg.isArcade
+        ? `PROTOCOLO ${mg.protocolsDone}/3 NA MESA`
+        : 'PROTOCOLE A NOTA TÉCNICA!';
+      hint = bottomHasMessage
+        ? ''
+        : (atDesk
+          ? 'Na mesa! [ESPAÇO] para carimbar'
+          : 'WASD/Setas • 🛡️ ESCUDO [ESPAÇO]');
+      showProgress = true;
+      metric = mg.isArcade ? `${mg.protocolsDone}/3 carimbos` : `${Math.round(prog * 100)}%`;
+      pct = Math.round(prog * 100);
+      tone = atDesk ? 'ok' : 'gold';
+    } else if (state.scene === 'OVERWORLD') {
+      badge = '🗺️ SALVADOR';
+      title = 'MAPA OPERACIONAL — 4 OETRs';
+      hint = bottomHasMessage ? '' : 'Clique na região ou Setas + [ENTER]';
+      showProgress = true;
+      metric = `${state.completedCount}/4 OETRs`;
+      pct = Math.round((state.completedCount / 4) * 100);
+      tone = state.allMissionsDone ? 'ok' : 'info';
+    } else if (state.scene === 'RIO_VERMELHO') {
+      badge = '🏢 SALA DA RAC';
+      title = !state.racDone
+        ? 'Reunião RAC OETR 2026'
+        : (state.hasNotaTecnica ? 'Porta da Assessoria Liberada!' : (state.allMissionsDone ? '4/4 OETRs Concluídas!' : 'Rio Vermelho'));
+      hint = bottomHasMessage
+        ? ''
+        : (!state.racDone
+          ? 'Fale com a equipe ou vá à Mesa [ESPAÇO]'
+          : (state.hasNotaTecnica ? 'Entre pela porta dourada à direita →' : 'Vá à Mesa da RAC gerar a Nota'));
+    } else if (state.scene === 'BOLANDEIRA') {
+      badge = '💧 OETR-1 BOLANDEIRA';
+      title = 'Consórcio Bolandeira · Redes Lavadas';
+      hint = bottomHasMessage ? '' : (state.completed.bolandeira ? 'Missão concluída! Volte ao Mapa 🗺️' : 'Fale com o Supervisor [ESPAÇO]');
+    } else if (state.scene === 'PIRAJA') {
+      badge = '🔧 OETR-3 PIRAJÁ';
+      title = 'Hydrossistem · Fluxo da Rede (IVRE)';
+      hint = bottomHasMessage ? '' : (state.completed.piraja ? 'Missão concluída! Volte ao Mapa 🗺️' : 'Fale com o Supervisor junto ao Painel');
+    } else if (state.scene === 'FEDERACAO') {
+      badge = '🏘️ OETR-2 FEDERAÇÃO';
+      title = 'Consórcio EL · Redes & Ramais (ISE)';
+      hint = bottomHasMessage ? '' : (state.completed.federacao ? 'Missão concluída! Volte ao Mapa 🗺️' : 'Fale com o Supervisor perto da base');
+    } else if (state.scene === 'CABULA') {
+      badge = '⏱️ OETR-4 CABULA';
+      title = 'Consórcio EL · Linha Expressa (IRE)';
+      hint = bottomHasMessage ? '' : (state.completed.cabula ? 'Missão concluída! Volte ao Mapa 🗺️' : 'Fale com o Supervisor no Terminal');
+    } else if (state.scene === 'ASSESSORIA') {
+      badge = '📜 ASSESSORIA';
+      title = state.bossDefeated ? 'Nota Técnica Aprovada! ✅' : 'Sala da Assessoria Técnica';
+      hint = bottomHasMessage ? '' : 'Avance até a mesa do Assessor';
+    } else {
+      badge = '🏆 RAC OETR 2026';
+      title = state.scene === 'EPILOGUE' ? 'Balanço Final & Nota Técnica ✅' : 'Encerramento no Rio Vermelho 🎉';
+      hint = bottomHasMessage ? '' : '247,8 km · IRE 17,8h · SRP 99,4% · SLA 82%';
+    }
+
+    if (lastTopBandCache.badge !== badge && el.dtbBadge) {
+      el.dtbBadge.textContent = badge;
+      lastTopBandCache.badge = badge;
+    }
+    if (lastTopBandCache.title !== title && el.dtbTitle) {
+      el.dtbTitle.textContent = title;
+      lastTopBandCache.title = title;
+    }
+    if (lastTopBandCache.hint !== hint && el.dtbHint) {
+      el.dtbHint.textContent = hint;
+      el.dtbHint.classList.toggle('hidden', !hint);
+      lastTopBandCache.hint = hint;
+    }
+    if (lastTopBandCache.showProgress !== showProgress && el.dtbProgressWrap) {
+      el.dtbProgressWrap.classList.toggle('hidden', !showProgress);
+      lastTopBandCache.showProgress = showProgress;
+    }
+    if (showProgress) {
+      if (lastTopBandCache.metric !== metric && el.dtbMetric) {
+        el.dtbMetric.textContent = metric;
+        lastTopBandCache.metric = metric;
+      }
+      const pctStr = `${pct}%`;
+      if (lastTopBandCache.pct !== pctStr && el.dtbFill) {
+        el.dtbFill.style.width = pctStr;
+        lastTopBandCache.pct = pctStr;
+      }
+      if (lastTopBandCache.tone !== tone && el.dtbFill) {
+        el.dtbFill.dataset.tone = tone;
+        lastTopBandCache.tone = tone;
+      }
+    }
+  }
 
   function syncViewport(snapCamera = false) {
     if (!Viewport) return;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return;
-    const next = Viewport.computeViewportLayout({
+    const isTouch = isCoarseTouchDevice();
+    let rect = canvas.getBoundingClientRect();
+    let next = Viewport.computeViewportLayout({
+      cssW: rect.width >= 1 ? rect.width : 800,
+      cssH: rect.height >= 1 ? rect.height : 450,
+      innerW: window.innerWidth,
+      innerH: window.innerHeight,
+      scene: state.scene,
+      dpr: window.devicePixelRatio || 1,
+      isTouchDevice: isTouch,
+    });
+    syncDesktopBandsLayout(next);
+
+    rect = canvas.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) {
+      vpLayout = next;
+      return;
+    }
+    next = Viewport.computeViewportLayout({
       cssW: rect.width,
       cssH: rect.height,
       innerW: window.innerWidth,
       innerH: window.innerHeight,
       scene: state.scene,
       dpr: window.devicePixelRatio || 1,
+      isTouchDevice: isTouch,
     });
     vpLayout = next;
     if (canvas.width !== next.canvasW || canvas.height !== next.canvasH) {
       canvas.width = next.canvasW;
       canvas.height = next.canvasH;
       ctx.imageSmoothingEnabled = false;
+    }
+    if (next.isDesktop) {
+      updateDesktopBandWidth();
     }
     if (snapCamera) {
       const target = Viewport.computeCameraTarget(vpLayout, player.x, player.y);
@@ -315,7 +571,7 @@
   const joyVec = { x: 0, y: 0 };
   let walkTarget = null;
   let joyPointerId = null;
-  let touchVisible = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  let touchVisible = isCoarseTouchDevice();
 
   function resetTouchInputState({ clearWalkTarget = true } = {}) {
     joyPointerId = null;
@@ -1440,6 +1696,7 @@
     el.appShell.classList.toggle('has-touch-deck', showTouch);
     el.stage.classList.toggle('mg-active', !!(activeMinigame && !isPirajaOverlay));
     syncViewport(false);
+    updateDesktopTopBand();
 
     if (el.bossControls) {
       const showBoss = activeMinigame && activeMinigame.state && activeMinigame.state.name === 'boss' && !activeMinigame.state.delivered && !touchVisible;
@@ -2097,11 +2354,15 @@
 
   function draw() {
     syncViewport(false);
+    updateDesktopTopBand();
     const dpr = vpLayout.dpr || 1;
+    const tx = vpLayout.renderScaleX || dpr;
+    const ty = vpLayout.renderScaleY || dpr;
     const sw = vpLayout.screenW || Maps.W;
     const sh = vpLayout.screenH || Maps.H;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(tx, 0, 0, ty, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     if (vpLayout.mode !== 'desktop') {
       drawScreenBackdrop(sw, sh);
     }
@@ -2142,7 +2403,7 @@
         }
       });
     } else if (state.scene === 'OVERWORLD') {
-      Maps.drawOverworld(ctx, state, time, state.overworldSelected, { skipTitlePlate: vpLayout.mode !== 'desktop' });
+      Maps.drawOverworld(ctx, state, time, state.overworldSelected, { skipTitlePlate: true });
       // Desenha mini-Gerente junto ao pino selecionado
       const selNode = Maps.OVERWORLD_NODES.find(n => n.id === state.overworldSelected);
       if (selNode) {
@@ -2278,7 +2539,7 @@
     ctx.restore();
 
     // Camada de HUD em coordenadas da tela/viewport (fora do zoom da câmera!)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(tx, 0, 0, ty, 0, 0);
     if (state.scene === 'OVERWORLD' && vpLayout.mode !== 'desktop') {
       const plateW = Math.min(sw - 16, 286);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';

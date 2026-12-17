@@ -451,69 +451,72 @@
     }
 
     function drawScreenHUD(ctx, t, vpLayout, camera) {
-      const topRect = Viewport
-        ? Viewport.getMinigameTopBarRect(vpLayout, 'bolandeira', isArcade)
-        : { x: 196, y: isArcade ? 88 : 10, w: 408, h: isArcade ? 39 : 44 };
+      const isDesktopMode = !!(vpLayout && vpLayout.mode === 'desktop');
+      if (!isDesktopMode) {
+        const topRect = Viewport
+          ? Viewport.getMinigameTopBarRect(vpLayout, 'bolandeira', isArcade)
+          : { x: 196, y: isArcade ? 88 : 10, w: 408, h: isArcade ? 39 : 44 };
 
-      // Barra superior de progresso harmonizada em coordenadas de tela
-      const doneVal = isArcade ? state.perfectHits : state.cleanedCount;
-      const pct = Math.round((doneVal / pvs.length) * 100);
-      const { x: barX, y: barY, w: barW, h: barH } = topRect;
-      drawSteelPanel(ctx, barX, barY, barW, barH, 10, pct >= 100 ? '#4ade80' : '#38bdf8');
+        // Barra superior de progresso harmonizada em coordenadas de tela
+        const doneVal = isArcade ? state.perfectHits : state.cleanedCount;
+        const pct = Math.round((doneVal / pvs.length) * 100);
+        const { x: barX, y: barY, w: barW, h: barH } = topRect;
+        drawSteelPanel(ctx, barX, barY, barW, barH, 10, pct >= 100 ? '#4ade80' : '#38bdf8');
 
-      // Ícone gota pressurizada à esquerda
-      const dropCx = barX + 24, dropCy = barY + barH * 0.5;
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(dropCx, dropCy, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(dropCx, dropCy - 6);
-      ctx.quadraticCurveTo(dropCx + 5.5, dropCy + 1, dropCx, dropCy + 6);
-      ctx.quadraticCurveTo(dropCx - 5.5, dropCy + 1, dropCx, dropCy - 6);
-      ctx.fill();
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(dropCx - 2, dropCy, 1.8, 3);
+        // Ícone gota pressurizada à esquerda
+        const dropCx = barX + 24, dropCy = barY + barH * 0.5;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(dropCx, dropCy, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(dropCx, dropCy - 6);
+        ctx.quadraticCurveTo(dropCx + 5.5, dropCy + 1, dropCx, dropCy + 6);
+        ctx.quadraticCurveTo(dropCx - 5.5, dropCy + 1, dropCx, dropCy - 6);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(dropCx - 2, dropCy, 1.8, 3);
 
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `bold ${barW < 360 ? '9.5' : '10.5'}px monospace`;
-      const barTitle = isArcade
-        ? (barW < 350 ? 'ACERTOS VERDES' : 'ACERTOS VERDES • BARCINO')
-        : (barW < 350 ? 'REDES LAVADAS' : 'REDES LAVADAS • BARCINO');
-      ctx.fillText(barTitle, barX + 41, barY + 13);
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `bold ${barW < 360 ? '9.5' : '10.5'}px monospace`;
+        const barTitle = isArcade
+          ? (barW < 350 ? 'ACERTOS VERDES' : 'ACERTOS VERDES • BARCINO')
+          : (barW < 350 ? 'REDES LAVADAS' : 'REDES LAVADAS • BARCINO');
+        ctx.fillText(barTitle, barX + 41, barY + 13);
 
-      // Pílula direita de contagem
-      const cntTxt = `${doneVal}/5 (${pct}%)`;
-      const cntW = Math.min(80, Math.max(66, Math.round(barW * 0.2)));
-      ctx.fillStyle = pct >= 100 ? 'rgba(21, 128, 61, 0.85)' : 'rgba(14, 116, 144, 0.78)';
-      ctx.beginPath(); ctx.roundRect(barX + barW - cntW - 14, barY + 6, cntW, 14, 5); ctx.fill();
-      ctx.strokeStyle = pct >= 100 ? '#86efac' : '#7dd3fc'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9.5px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(cntTxt, barX + barW - cntW / 2 - 14, barY + 13.3);
+        // Pílula direita de contagem
+        const cntTxt = `${doneVal}/5 (${pct}%)`;
+        const cntW = Math.min(80, Math.max(66, Math.round(barW * 0.2)));
+        ctx.fillStyle = pct >= 100 ? 'rgba(21, 128, 61, 0.85)' : 'rgba(14, 116, 144, 0.78)';
+        ctx.beginPath(); ctx.roundRect(barX + barW - cntW - 14, barY + 6, cntW, 14, 5); ctx.fill();
+        ctx.strokeStyle = pct >= 100 ? '#86efac' : '#7dd3fc'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(cntTxt, barX + barW - cntW / 2 - 14, barY + 13.3);
 
-      // Trilho segmentado (5 segmentos blindados)
-      const segStartX = barX + 41, segY = barY + (barH <= 40 ? 22 : 25), segTotalW = barW - 55, segH = barH <= 40 ? 10 : 12;
-      const segGap = 4;
-      const segW = (segTotalW - segGap * 4) / 5;
-      for (let i = 0; i < 5; i++) {
-        const sx = segStartX + i * (segW + segGap);
-        const lit = i < doneVal;
-        ctx.fillStyle = '#060d1b';
-        ctx.beginPath(); ctx.roundRect(sx, segY, segW, segH, 3); ctx.fill();
-        ctx.strokeStyle = lit ? (pct >= 100 ? '#86efac' : '#7dd3fc') : '#334155';
-        ctx.lineWidth = 1; ctx.stroke();
-        if (lit) {
-          const sGrad = ctx.createLinearGradient(sx, segY, sx, segY + segH);
-          sGrad.addColorStop(0, pct >= 100 ? '#4ade80' : '#38bdf8');
-          sGrad.addColorStop(1, pct >= 100 ? '#15803d' : '#0284c7');
-          ctx.fillStyle = sGrad;
-          ctx.beginPath(); ctx.roundRect(sx + 1, segY + 1, segW - 2, segH - 2, 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-          ctx.fillRect(sx + 2, segY + 1.5, Math.max(0, segW - 4), 2.5);
+        // Trilho segmentado (5 segmentos blindados)
+        const segStartX = barX + 41, segY = barY + (barH <= 40 ? 22 : 25), segTotalW = barW - 55, segH = barH <= 40 ? 10 : 12;
+        const segGap = 4;
+        const segW = (segTotalW - segGap * 4) / 5;
+        for (let i = 0; i < 5; i++) {
+          const sx = segStartX + i * (segW + segGap);
+          const lit = i < doneVal;
+          ctx.fillStyle = '#060d1b';
+          ctx.beginPath(); ctx.roundRect(sx, segY, segW, segH, 3); ctx.fill();
+          ctx.strokeStyle = lit ? (pct >= 100 ? '#86efac' : '#7dd3fc') : '#334155';
+          ctx.lineWidth = 1; ctx.stroke();
+          if (lit) {
+            const sGrad = ctx.createLinearGradient(sx, segY, sx, segY + segH);
+            sGrad.addColorStop(0, pct >= 100 ? '#4ade80' : '#38bdf8');
+            sGrad.addColorStop(1, pct >= 100 ? '#15803d' : '#0284c7');
+            ctx.fillStyle = sGrad;
+            ctx.beginPath(); ctx.roundRect(sx + 1, segY + 1, segW - 2, segH - 2, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.fillRect(sx + 2, segY + 1.5, Math.max(0, segW - 4), 2.5);
+          }
         }
       }
 
@@ -1575,6 +1578,7 @@
           state.selectedCall = hit;
           state.manualSelection = true;
           Audio.sfx.select();
+          game.showBark(`Chamado: "${hit.label}" — Escolha 🟠 Rede [1] ou 🔵 Ramal [2]!`, 'federacao', 5);
           return true;
         }
         return false;
@@ -1596,47 +1600,50 @@
         });
       },
       drawScreenHUD(ctx, t, vpLayout, camera) {
-        const rect = Viewport
-          ? Viewport.getMinigameTopBarRect(vpLayout, 'federacao', isArcade)
-          : { x: 140, y: 10, w: 520, h: 56 };
+        const isDesktopMode = !!(vpLayout && vpLayout.mode === 'desktop');
         const sel = state.selectedCall;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.beginPath();
-        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
-        ctx.fill();
-        ctx.strokeStyle = sel && sel.kind === 'both' ? '#c084fc' : '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        const padX = 12;
-        const iseBarW = Math.min(155, Math.max(66, Math.round(rect.w * 0.24)));
-        const iseBarX = rect.x + rect.w - padX - iseBarW;
-        const iseBarY = rect.y + 8;
-
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = '#fde047';
-        ctx.font = `bold ${rect.w < 380 ? '10' : '11'}px monospace`;
-        const fedHeader = isArcade
-          ? (rect.w < 380
-            ? `CHAMADOS ${state.resolvedTotal}/${state.totalQuota} • O.${state.waveIdx + 1}/3 • ISE`
-            : `CHAMADOS: ${state.resolvedTotal}/${state.totalQuota}  •  ONDA ${state.waveIdx + 1}/3  •  ISE`)
-          : `ONDA ${state.waveIdx + 1}/3  •  INDICADOR ISE`;
-        ctx.fillText(truncateCanvasText(ctx, fedHeader, iseBarX - (rect.x + padX) - 8), rect.x + padX, rect.y + 18);
-
-        // Mini barra ISE à direita
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(iseBarX, iseBarY, iseBarW, 11);
-        ctx.fillStyle = state.iseLevel <= 25 ? '#22c55e' : '#f97316';
-        ctx.fillRect(iseBarX, iseBarY, Math.round(iseBarW * (state.iseLevel / 100)), 11);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${rect.w < 380 ? '11.5' : '13'}px "Segoe UI", system-ui, sans-serif`;
         const hasOpen = state.calls.some(c => !c.resolved);
-        const rawTxt = sel && !sel.resolved
-          ? `📢 Chamado: "${sel.label}"`
-          : (hasOpen ? '🔍 Toque no chamado, chegue perto ou [AÇÃO]!' : '✅ Onda concluída!');
-        ctx.fillText(truncateCanvasText(ctx, rawTxt, rect.w - padX * 2), rect.x + padX, rect.y + rect.h - 10);
+        if (!isDesktopMode) {
+          const rect = Viewport
+            ? Viewport.getMinigameTopBarRect(vpLayout, 'federacao', isArcade)
+            : { x: 140, y: 10, w: 520, h: 56 };
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+          ctx.fill();
+          ctx.strokeStyle = sel && sel.kind === 'both' ? '#c084fc' : '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          const padX = 12;
+          const iseBarW = Math.min(155, Math.max(66, Math.round(rect.w * 0.24)));
+          const iseBarX = rect.x + rect.w - padX - iseBarW;
+          const iseBarY = rect.y + 8;
+
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = '#fde047';
+          ctx.font = `bold ${rect.w < 380 ? '10' : '11'}px monospace`;
+          const fedHeader = isArcade
+            ? (rect.w < 380
+              ? `CHAMADOS ${state.resolvedTotal}/${state.totalQuota} • O.${state.waveIdx + 1}/3 • ISE`
+              : `CHAMADOS: ${state.resolvedTotal}/${state.totalQuota}  •  ONDA ${state.waveIdx + 1}/3  •  ISE`)
+            : `ONDA ${state.waveIdx + 1}/3  •  INDICADOR ISE`;
+          ctx.fillText(truncateCanvasText(ctx, fedHeader, iseBarX - (rect.x + padX) - 8), rect.x + padX, rect.y + 18);
+
+          // Mini barra ISE à direita
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(iseBarX, iseBarY, iseBarW, 11);
+          ctx.fillStyle = state.iseLevel <= 25 ? '#22c55e' : '#f97316';
+          ctx.fillRect(iseBarX, iseBarY, Math.round(iseBarW * (state.iseLevel / 100)), 11);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${rect.w < 380 ? '11.5' : '13'}px "Segoe UI", system-ui, sans-serif`;
+          const rawTxt = sel && !sel.resolved
+            ? `📢 Chamado: "${sel.label}"`
+            : (hasOpen ? '🔍 Toque no chamado, chegue perto ou [AÇÃO]!' : '✅ Onda concluída!');
+          ctx.fillText(truncateCanvasText(ctx, rawTxt, rect.w - padX * 2), rect.x + padX, rect.y + rect.h - 10);
+        }
 
         if (!state.done && hasOpen) {
           const hintTarget = (sel && !sel.resolved) ? sel : state.calls.find(c => !c.resolved);
@@ -1961,58 +1968,61 @@
           ctx.fillRect(0, 0, vpLayout ? vpLayout.screenW : 800, vpLayout ? vpLayout.screenH : 450);
         }
 
-        const rect = Viewport
-          ? Viewport.getMinigameTopBarRect(vpLayout, 'cabula', isArcade)
-          : { x: 175, y: 10, w: 450, h: 50 };
-        const isDanger = !isArcade && state.timer > state.targetLimit * 0.78;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.beginPath();
-        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
-        ctx.fill();
-        ctx.strokeStyle = isDanger ? '#ef4444' : '#38bdf8';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
+        const isDesktopMode = !!(vpLayout && vpLayout.mode === 'desktop');
+        if (!isDesktopMode) {
+          const rect = Viewport
+            ? Viewport.getMinigameTopBarRect(vpLayout, 'cabula', isArcade)
+            : { x: 175, y: 10, w: 450, h: 50 };
+          const isDanger = !isArcade && state.timer > state.targetLimit * 0.78;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+          ctx.fill();
+          ctx.strokeStyle = isDanger ? '#ef4444' : '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
 
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        const stepNames = ['1. PEGAR NO TERMINAL', '2. CARIMBAR PROGRAMAÇÃO', '3. ENTREGAR SS EM CAMPO'];
-        const padX = 14;
-        const barX = rect.x + Math.min(173, Math.round(rect.w * 0.36));
-        const barW = rect.x + rect.w - padX - barX;
-        const barY = rect.y + rect.h - 17;
-        if (isArcade) {
-          ctx.fillStyle = '#fde047';
-          ctx.font = `bold ${rect.w < 380 ? '10' : '11'}px monospace`;
-          ctx.fillText(
-            truncateCanvasText(ctx, `CABULA ARCADE • PASSO ${state.step + 1}/3: ${stepNames[state.step]}`, rect.w - padX * 2),
-            rect.x + padX,
-            rect.y + 17
-          );
-          ctx.fillStyle = '#4ade80';
-          ctx.font = `bold ${rect.w < 380 ? '12.5' : '14'}px monospace`;
-          ctx.fillText(`🏁 ROTA: ${state.step}/3`, rect.x + padX, rect.y + rect.h - 6);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(barX, barY, barW, 12);
-          ctx.fillStyle = '#22c55e';
-          ctx.fillRect(barX, barY, Math.round(barW * (state.step / 3)), 12);
-        } else {
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = 'bold 10px monospace';
-          ctx.fillText(
-            truncateCanvasText(ctx, `SS #0${state.ssIndex + 1}/3 • ${stepNames[state.step]}`, rect.w - padX * 2),
-            rect.x + padX,
-            rect.y + 17
-          );
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          const stepNames = ['1. PEGAR NO TERMINAL', '2. CARIMBAR PROGRAMAÇÃO', '3. ENTREGAR SS EM CAMPO'];
+          const padX = 14;
+          const barX = rect.x + Math.min(173, Math.round(rect.w * 0.36));
+          const barW = rect.x + rect.w - padX - barX;
+          const barY = rect.y + rect.h - 17;
+          if (isArcade) {
+            ctx.fillStyle = '#fde047';
+            ctx.font = `bold ${rect.w < 380 ? '10' : '11'}px monospace`;
+            ctx.fillText(
+              truncateCanvasText(ctx, `CABULA ARCADE • PASSO ${state.step + 1}/3: ${stepNames[state.step]}`, rect.w - padX * 2),
+              rect.x + padX,
+              rect.y + 17
+            );
+            ctx.fillStyle = '#4ade80';
+            ctx.font = `bold ${rect.w < 380 ? '12.5' : '14'}px monospace`;
+            ctx.fillText(`🏁 ROTA: ${state.step}/3`, rect.x + padX, rect.y + rect.h - 6);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(barX, barY, barW, 12);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(barX, barY, Math.round(barW * (state.step / 3)), 12);
+          } else {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 10px monospace';
+            ctx.fillText(
+              truncateCanvasText(ctx, `SS #0${state.ssIndex + 1}/3 • ${stepNames[state.step]}`, rect.w - padX * 2),
+              rect.x + padX,
+              rect.y + 17
+            );
 
-          ctx.fillStyle = isDanger ? '#f87171' : '#4ade80';
-          ctx.font = `bold ${rect.w < 380 ? '13.5' : '16'}px monospace`;
-          ctx.fillText(`⏱️ IRE: ${state.timer.toFixed(1)}s`, rect.x + padX, rect.y + rect.h - 6);
+            ctx.fillStyle = isDanger ? '#f87171' : '#4ade80';
+            ctx.font = `bold ${rect.w < 380 ? '13.5' : '16'}px monospace`;
+            ctx.fillText(`⏱️ IRE: ${state.timer.toFixed(1)}s`, rect.x + padX, rect.y + rect.h - 6);
 
-          const ratio = Math.min(1, state.timer / state.targetLimit);
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(barX, barY, barW, 12);
-          ctx.fillStyle = ratio < 0.72 ? '#22c55e' : (ratio < 1 ? '#facc15' : '#ef4444');
-          ctx.fillRect(barX, barY, Math.round(barW * ratio), 12);
+            const ratio = Math.min(1, state.timer / state.targetLimit);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(barX, barY, barW, 12);
+            ctx.fillStyle = ratio < 0.72 ? '#22c55e' : (ratio < 1 ? '#facc15' : '#ef4444');
+            ctx.fillRect(barX, barY, Math.round(barW * ratio), 12);
+          }
         }
 
         if (!state.done) {
@@ -2467,33 +2477,36 @@
         }
       },
       drawScreenHUD(ctx, t, vpLayout, camera) {
-        const rect = Viewport
-          ? Viewport.getMinigameTopBarRect(vpLayout, 'boss', isArcade)
-          : { x: 160, y: 10, w: 480, h: 44 };
-        const prog = Math.max(0, Math.min(1, (game.player.x - 60) / (580 - 60)));
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.beginPath();
-        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
-        ctx.fill();
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        const isDesktopMode = !!(vpLayout && vpLayout.mode === 'desktop');
+        if (!isDesktopMode) {
+          const rect = Viewport
+            ? Viewport.getMinigameTopBarRect(vpLayout, 'boss', isArcade)
+            : { x: 160, y: 10, w: 480, h: 44 };
+          const prog = Math.max(0, Math.min(1, (game.player.x - 60) / (580 - 60)));
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+          ctx.fill();
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.stroke();
 
-        const padX = 14;
-        ctx.fillStyle = '#fde047';
-        ctx.font = `bold ${rect.w < 380 ? '10' : '11'}px monospace`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        const bossTitle = isArcade
-          ? `📜 BOSS: PROTOCOLO ${state.protocolsDone}/3 NA MESA (🛡️ ESCUDO PRÉ-VALIDA!)`
-          : '📜 BOSS FINAL: CHEGUE À MESA E PROTOCOLE A NOTA TÉCNICA!';
-        ctx.fillText(truncateCanvasText(ctx, bossTitle, rect.w - padX * 2), rect.x + padX, rect.y + 17);
+          const padX = 14;
+          ctx.fillStyle = '#fde047';
+          ctx.font = `bold ${rect.w < 380 ? '10' : '11'}px monospace`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          const bossTitle = isArcade
+            ? `📜 BOSS: PROTOCOLO ${state.protocolsDone}/3 NA MESA (🛡️ ESCUDO PRÉ-VALIDA!)`
+            : '📜 BOSS FINAL: CHEGUE À MESA E PROTOCOLE A NOTA TÉCNICA!';
+          ctx.fillText(truncateCanvasText(ctx, bossTitle, rect.w - padX * 2), rect.x + padX, rect.y + 17);
 
-        const barW = rect.w - padX * 2;
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(rect.x + padX, rect.y + rect.h - 17, barW, 11);
-        ctx.fillStyle = canDeliver() ? '#22c55e' : '#eab308';
-        ctx.fillRect(rect.x + padX, rect.y + rect.h - 17, Math.round(barW * prog), 11);
+          const barW = rect.w - padX * 2;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(rect.x + padX, rect.y + rect.h - 17, barW, 11);
+          ctx.fillStyle = canDeliver() ? '#22c55e' : '#eab308';
+          ctx.fillRect(rect.x + padX, rect.y + rect.h - 17, Math.round(barW * prog), 11);
+        }
 
         if (!state.delivered && !canDeliver()) {
           drawOffscreenHint(ctx, vpLayout, camera, 640, 242, 'MESA DO ASSESSOR', '#fde047');
