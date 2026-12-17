@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Validador do Organizador — OETR: Missão Moderniza</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='48'>🔐</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/ranking-pages.css" />
+</head>
+<body data-oetr-page="validar">
+  <div class="page-shell">
+    <header class="hero-header">
+      <div class="hero-brand">
+        <span class="title-badge">EMBASA • OETR — CONFERÊNCIA OFICIAL</span>
+        <h1 class="hero-title">VALIDADOR DO ORGANIZADOR</h1>
+        <p class="hero-sub">Conferência fechada de comprovantes RAC-XXXX, exportação CSV e controle da temporada.</p>
+      </div>
+      <nav class="hero-nav" aria-label="Navegação principal">
+        <a href="./ranking.html" class="rpg-btn primary">🏆 Ver Ranking Público</a>
+        <a href="./index.html" class="rpg-btn subtle">🎮 Voltar ao Jogo</a>
+      </nav>
+    </header>
+
+    <!-- TELA DE ACESSO ADMINISTRATIVO -->
+    <section id="auth-card" class="panel-card" aria-label="Autenticação administrativa">
+      <h2 class="panel-title">🔐 ACESSO RESTRITO (ARCADE_ADMIN_KEY)</h2>
+      <form id="auth-form" novalidate>
+        <div class="auth-form-grid">
+          <div class="field-group">
+            <label class="field-label" for="admin-key-input">Chave administrativa</label>
+            <div class="secret-input-wrap">
+              <input
+                type="password"
+                id="admin-key-input"
+                class="text-input mono"
+                placeholder="Digite a ARCADE_ADMIN_KEY..."
+                autocomplete="off"
+                required
+              />
+              <button type="button" id="btn-toggle-key" class="rpg-btn subtle">👁️ Mostrar</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="admin-season-input">Temporada (season_id)</label>
+            <input
+              type="text"
+              id="admin-season-input"
+              class="text-input mono"
+              value="default"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field-group">
+            <button type="submit" id="btn-admin-login" class="rpg-btn gold">🔓 Autenticar</button>
+          </div>
+        </div>
+
+        <div class="controls-inline">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-remember-session" />
+            <span>Lembrar nesta aba até fechar (sessionStorage apenas)</span>
+          </label>
+          <span>Enviado apenas no header HTTP x-admin-key</span>
+        </div>
+      </form>
+
+      <div id="auth-error" class="status-banner hidden" role="alert" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- ÁREA AUTENTICADA -->
+    <div id="admin-workspace" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+      <section class="panel-card" aria-label="Barra da sessão administrativa">
+        <div class="admin-toolbar">
+          <div>
+            <h2 class="panel-title" style="margin-bottom: 4px;">🛡️ SESSÃO ADMINISTRATIVA ATIVA</h2>
+            <p class="hero-sub" id="admin-session-meta">Carregando dados...</p>
+          </div>
+          <div class="admin-toolbar-actions">
+            <button type="button" id="btn-admin-reload" class="rpg-btn subtle">🔄 Atualizar</button>
+            <button type="button" id="btn-download-csv" class="rpg-btn success">⬇️ Baixar CSV Oficial</button>
+            <button type="button" id="btn-lock-session" class="rpg-btn danger">🔒 Bloquear / Limpar chave</button>
+          </div>
+        </div>
+        <div id="admin-status-banner" class="status-banner hidden" role="status" aria-live="polite" style="margin-top: 12px;"></div>
+      </section>
+
+      <!-- BLOCO PRINCIPAL: VALIDAR CÓDIGO COMPROVANTE -->
+      <section class="panel-card" aria-label="Validar Código Comprovante">
+        <h2 class="panel-title">🎫 VALIDAR CÓDIGO COMPROVANTE (RAC-XXXX)</h2>
+        <div class="validator-search-row">
+          <input
+            type="search"
+            id="claim-search-input"
+            class="text-input mono"
+            placeholder="Digite RAC-4A9W, apenas 4A9W, ou apelido #TAG"
+            autocomplete="off"
+          />
+          <button type="button" id="btn-claim-validate" class="rpg-btn gold">✅ Validar</button>
+          <button type="button" id="btn-claim-clear" class="rpg-btn subtle">Limpar</button>
+        </div>
+        <div id="validator-result" class="validator-result-card hidden" aria-live="polite"></div>
+      </section>
+
+      <!-- PÓDIO GANHADORES -->
+      <section class="panel-card" aria-label="Pódio de ganhadores">
+        <h2 class="panel-title">🏆 PÓDIO OFICIAL (WINNERS)</h2>
+        <div id="admin-winners-grid" class="podium-grid"></div>
+        <div id="admin-winners-empty" class="empty-state hidden">Nenhum ganhador registrado nesta temporada.</div>
+      </section>
+
+      <!-- TABELA OFICIAL COMPLETA -->
+      <section class="panel-card" aria-label="Tabela oficial completa">
+        <h2 class="panel-title">📋 TABELA OFICIAL COMPLETA</h2>
+        <div class="table-wrap">
+          <table class="rank-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Jogador #TAG</th>
+                <th>Comprovante</th>
+                <th>Pontos</th>
+                <th class="hide-sm">Tempo</th>
+                <th class="hide-sm">Tentativas</th>
+                <th class="hide-sm">Plataforma</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+          </table>
+        </div>
+        <div id="admin-table-empty" class="empty-state hidden">Nenhum jogador pontuou nesta temporada ainda.</div>
+      </section>
+
+      <!-- SEÇÃO RECOLHÍVEL DE GERENCIAMENTO -->
+      <details id="admin-manage-details" class="manage-details">
+        <summary>
+          <span>⚙️ Gerenciar Temporada &amp; Invalidar Run</span>
+          <span style="font-family: var(--font-ui); font-size: 12px; color: #cbd5e1;">Clique para expandir</span>
+        </summary>
+
+        <div id="manage-result-banner" class="status-banner hidden" role="status" aria-live="polite" style="margin-top: 12px;"></div>
+
+        <div class="manage-body">
+          <div class="manage-box">
+            <h3>📅 Status da Temporada</h3>
+            <p class="hero-sub">Encerrar bloqueia novos envios oficiais; reabrir libera novamente a temporada ativa.</p>
+            <div class="btn-row">
+              <button type="button" id="btn-season-close" class="rpg-btn danger compact">🔒 Encerrar Temporada</button>
+              <button type="button" id="btn-season-open" class="rpg-btn success compact">🟢 Reabrir Temporada</button>
+            </div>
+            <div id="season-confirm-box" class="confirm-box hidden">
+              <span id="season-confirm-text">Confirmar ação na temporada?</span>
+              <div class="btn-row">
+                <button type="button" id="btn-season-confirm" class="rpg-btn gold compact">✅ Confirmar</button>
+                <button type="button" id="btn-season-cancel" class="rpg-btn subtle compact">Cancelar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="manage-box">
+            <h3>🚫 Invalidar Run Suspeita</h3>
+            <p class="hero-sub">Marca a partida como invalidada e recalcula automaticamente o melhor resultado e comprovante do jogador.</p>
+            <div class="field-group">
+              <label class="field-label" for="invalidate-run-id">UUID da Run (best_run_id)</label>
+              <input
+                type="text"
+                id="invalidate-run-id"
+                class="text-input mono"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                autocomplete="off"
+              />
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-refund-attempt" />
+              <span>Devolver 1 tentativa ao jogador (refund_attempt)</span>
+            </label>
+            <div class="btn-row">
+              <button type="button" id="btn-prepare-invalidate" class="rpg-btn danger compact">⚠️ Preparar Invalidação</button>
+            </div>
+            <div id="invalidate-confirm-box" class="confirm-box hidden">
+              <span id="invalidate-confirm-text">Confirmar invalidação?</span>
+              <div class="btn-row">
+                <button type="button" id="btn-invalidate-confirm" class="rpg-btn danger compact">✅ Confirmar Invalidação</button>
+                <button type="button" id="btn-invalidate-cancel" class="rpg-btn subtle compact">Cancelar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script src="src/config.js"></script>
+  <script src="src/ranking-pages.js"></script>
+</body>
+</html>

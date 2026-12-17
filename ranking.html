@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ranking Ao Vivo — OETR: Missão Moderniza</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='50' font-size='48'>🏆</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/ranking-pages.css" />
+</head>
+<body data-oetr-page="ranking">
+  <div class="page-shell">
+    <header class="hero-header">
+      <div class="hero-brand">
+        <span class="title-badge">EMBASA • OETR — MODO ARCADE OFICIAL</span>
+        <h1 class="hero-title">RANKING AO VIVO</h1>
+        <p class="hero-sub" id="ranking-season-title">Carregando temporada...</p>
+        <div class="season-meta-row">
+          <span class="meta-pill" id="ranking-season-status">⏳ Verificando</span>
+          <span class="meta-pill" id="ranking-total-players">👥 0 jogadores</span>
+        </div>
+      </div>
+      <nav class="hero-nav" aria-label="Navegação principal">
+        <a href="./index.html" class="rpg-btn primary">🎮 Voltar ao Jogo</a>
+        <a href="./validar.html" class="rpg-btn subtle">🔐 Área do Organizador</a>
+      </nav>
+    </header>
+
+    <section class="panel-card" aria-label="Controles do ranking">
+      <div class="controls-grid">
+        <div class="field-group">
+          <label class="field-label" for="ranking-search">Buscar jogador, #TAG ou posição</label>
+          <input
+            type="search"
+            id="ranking-search"
+            class="text-input"
+            placeholder="Ex.: Marília, #K7P2 ou #1"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="ranking-season-input">Temporada (season_id)</label>
+          <div class="season-input-row">
+            <input
+              type="text"
+              id="ranking-season-input"
+              class="text-input mono"
+              value="default"
+              aria-label="Código da temporada"
+              autocomplete="off"
+            />
+            <button type="button" id="btn-apply-season" class="rpg-btn subtle">Aplicar</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <button type="button" id="btn-refresh-ranking" class="rpg-btn gold">🔄 Atualizar agora</button>
+        </div>
+      </div>
+
+      <div class="controls-inline">
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-auto-refresh" checked />
+          <span>Auto-atualizar a cada 30s</span>
+        </label>
+        <span id="ranking-last-updated">Aguardando primeira atualização...</span>
+      </div>
+    </section>
+
+    <div id="ranking-status" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+    <section class="panel-card" aria-label="Pódio Top 3">
+      <h2 class="panel-title">🏆 PÓDIO TOP 3</h2>
+      <div id="podium-grid" class="podium-grid"></div>
+      <div id="podium-empty" class="empty-state hidden">Ainda não há jogadores classificados no pódio.</div>
+    </section>
+
+    <section class="panel-card" aria-label="Classificação completa">
+      <div class="admin-toolbar" style="margin-bottom: 10px;">
+        <h2 class="panel-title" style="margin: 0;">📊 CLASSIFICAÇÃO COMPLETA</h2>
+        <span id="ranking-filter-count" style="font-size: 13px; color: #94a3b8;">0 jogador(es)</span>
+      </div>
+      <div class="table-wrap">
+        <table class="rank-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Jogador #TAG</th>
+              <th>Pontos</th>
+              <th>Tempo</th>
+              <th class="hide-xs">Plataforma</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-table-body"></tbody>
+        </table>
+      </div>
+      <div id="ranking-table-empty" class="empty-state hidden">Nenhum registro encontrado.</div>
+    </section>
+  </div>
+
+  <script src="src/config.js"></script>
+  <script src="src/ranking-pages.js"></script>
+</body>
+</html>
